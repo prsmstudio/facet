@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -267,6 +269,41 @@ class CatalogTests(unittest.TestCase):
     def test_missing_collections_dir_raises(self) -> None:
         with self.assertRaises(FileNotFoundError):
             build_catalog(Path("does-not-exist-anywhere"), "https://cdn.example.com")
+
+    def test_tracked_only_skips_untracked_local_assets(self) -> None:
+        if not shutil.which("git"):
+            self.skipTest("git is not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_tree(root / "collections")
+            subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
+            tracked = [
+                "collections/networks/213-netflix/backdrops/t1_flat_4k.jpg",
+                "collections/networks/213-netflix/logos/color/a.png",
+                "collections/curated/popular/backdrops/t1_4k.jpg",
+            ]
+            subprocess.run(["git", "-C", str(root), "add", "--", *tracked], check=True)
+            catalog = build_catalog(
+                root / "collections", "https://cdn.example.com", tracked_only=True
+            )
+            by_key = {f"{i['category']}/{i['id']}": i for i in catalog["items"]}
+            self.assertEqual(list(by_key), ["networks/213-netflix", "curated/popular"])
+            netflix = by_key["networks/213-netflix"]
+            self.assertEqual(list(netflix["assets"]["backdrops"]), ["t1_flat"])
+            self.assertEqual(list(netflix["assets"]["logos"]), ["color"])
+            self.assertEqual(netflix["assets"]["cards"], {})
+            self.assertEqual(catalog["counts"]["backdrops"], 2)
+            self.assertEqual(catalog["counts"]["logos"], 1)
+            self.assertEqual(catalog["counts"]["cards"], 0)
+
+    def test_tracked_only_requires_git_worktree(self) -> None:
+        if not shutil.which("git"):
+            self.skipTest("git is not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_tree(root)
+            with self.assertRaises(RuntimeError):
+                build_catalog(root, "https://cdn.example.com", tracked_only=True)
 
 
 class PipelineHelperTests(unittest.TestCase):

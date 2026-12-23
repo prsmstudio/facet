@@ -14,9 +14,9 @@ from .config import list_presets, load_preset
 from .paths import default_collections_dir, project_root
 from .pipeline import render_preset
 
-# Media currently lives in the legacy prism-wallpapers repo, so that is where
-# direct asset URLs point until collections/ moves under prsmstudio/facet.
-DEFAULT_BASE_URL = "https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main"
+# Media currently lives in prism-wallpapers/collections, so asset paths are
+# appended to that folder's URL until collections/ moves under prsmstudio/facet.
+DEFAULT_BASE_URL = "https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections"
 
 
 def _parse_accent(value: str) -> list[int]:
@@ -57,7 +57,16 @@ def _build_parser() -> argparse.ArgumentParser:
     c.add_argument("--collections", default=None, help="Collections directory (default: ./collections)")
     c.add_argument("--out", default=str(project_root() / "catalog.json"), help="Catalog JSON output path")
     c.add_argument("--site", default=None, help="Optional site directory to also write catalog.json into")
-    c.add_argument("--base-url", default=DEFAULT_BASE_URL, help="CDN/base URL prepended to asset paths")
+    c.add_argument(
+        "--base-url",
+        default=DEFAULT_BASE_URL,
+        help="CDN base URL of the collections folder (asset paths are appended)",
+    )
+    c.add_argument(
+        "--tracked-only",
+        action="store_true",
+        help="Only index files tracked by git (skips unpublished local renders)",
+    )
     c.set_defaults(func=_cmd_catalog)
 
     # ---- presets ----------------------------------------------------------
@@ -97,8 +106,10 @@ def _cmd_render(args: argparse.Namespace) -> int:
 def _cmd_catalog(args: argparse.Namespace) -> int:
     collections_dir = Path(args.collections) if args.collections else default_collections_dir()
     try:
-        catalog = build_catalog(collections_dir, args.base_url)
-    except FileNotFoundError as exc:
+        catalog = build_catalog(
+            collections_dir, args.base_url, tracked_only=args.tracked_only
+        )
+    except (FileNotFoundError, RuntimeError) as exc:
         raise SystemExit(f"  ✗ {exc}") from exc
     paths = write_catalog(catalog, args.out, site_dir=args.site)
     counts = catalog["counts"]

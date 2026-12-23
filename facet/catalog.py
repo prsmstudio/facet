@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -85,8 +86,39 @@ def _url(base_url: str, collections_dir: Path, path: Path) -> str:
     return f"{base_url}/{quote(rel, safe='/')}"
 
 
-def _sorted_files(directory: Path) -> list[Path]:
-    return sorted((p for p in directory.rglob("*") if p.is_file()), key=lambda p: p.name.lower())
+def _tracked_files(collections_dir: Path) -> set[Path] | None:
+    """Return resolved paths tracked by git, or ``None`` outside a git worktree."""
+    try:
+        top = subprocess.run(
+            ["git", "-C", str(collections_dir), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=15,
+        ).stdout.strip()
+        if not top:
+            return None
+        listing = subprocess.run(
+            ["git", "-C", str(collections_dir), "ls-files", "-z", "--full-name", "--", "."],
+            capture_output=True,
+            check=True,
+            timeout=60,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    root = Path(top).resolve()
+    return {
+        (root / rel).resolve()
+        for rel in listing.decode("utf-8", errors="replace").split("\0")
+        if rel
+    }
+
+
+def _sorted_files(directory: Path, tracked: set[Path] | None = None) -> list[Path]:
+    files = (p for p in directory.rglob("*") if p.is_file())
+    if tracked is not None:
+        files = (p for p in files if p.resolve() in tracked)
+    return sorted(files, key=lambda p: p.name.lower())
 
 
 def _parse_item_dir(category: str, item_dir: Path) -> dict[str, Any]:
@@ -127,11 +159,23 @@ def _parse_item_dir(category: str, item_dir: Path) -> dict[str, Any]:
     return entry
 
 
-def build_catalog(collections_dir: str | Path, base_url: str) -> dict[str, Any]:
+def build_catalog(
+    collections_dir: str | Path, base_url: str, *, tracked_only: bool = False
+) -> dict[str, Any]:
     collections_dir = Path(collections_dir)
     if not collections_dir.is_dir():
         raise FileNotFoundError(f"Collections directory not found: {collections_dir}")
     base = base_url.rstrip("/")
+    tracked: set[Path] | None = None
+    if tracked_only:
+        tracked = _tracked_files(collections_dir)
+        if tracked is None:
+            raise RuntimeError(
+                "tracked_only requires the collections directory to be inside a git repository"
+            )
+
+    def is_indexed(path: Path) -> bool:
+        return tracked is None or path.resolve() in tracked
 
     items: list[dict[str, Any]] = []
     categories = sorted(
@@ -150,7 +194,7 @@ def build_catalog(collections_dir: str | Path, base_url: str) -> dict[str, Any]:
             bdir = item_dir / "backdrops"
             if bdir.is_dir():
                 for f in sorted(bdir.iterdir(), key=lambda p: p.name.lower()):
-                    if not f.is_file():
+                    if not f.is_file() or not is_indexed(f):
                         continue
                     match = BACKDROP_RE.match(f.name)
                     if not match:
@@ -181,10 +225,13 @@ def build_catalog(collections_dir: str | Path, base_url: str) -> dict[str, Any]:
             if ldir.is_dir():
                 for child in sorted(ldir.iterdir(), key=lambda p: p.name.lower()):
                     if child.is_dir():
-                        urls = [_url(base, collections_dir, f) for f in _sorted_files(child)]
+                        urls = [
+                            _url(base, collections_dir, f)
+                            for f in _sorted_files(child, tracked)
+                        ]
                         if urls:
                             logos[child.name] = urls
-                    elif child.is_file():
+                    elif child.is_file() and is_indexed(child):
                         logos.setdefault("default", []).append(
                             _url(base, collections_dir, child)
                         )
@@ -194,10 +241,13 @@ def build_catalog(collections_dir: str | Path, base_url: str) -> dict[str, Any]:
             if cdir.is_dir():
                 for child in sorted(cdir.iterdir(), key=lambda p: p.name.lower()):
                     if child.is_dir():
-                        urls = [_url(base, collections_dir, f) for f in _sorted_files(child)]
+                        urls = [
+                            _url(base, collections_dir, f)
+                            for f in _sorted_files(child, tracked)
+                        ]
                         if urls:
                             cards[child.name] = urls
-                    elif child.is_file():
+                    elif child.is_file() and is_indexed(child):
                         cards.setdefault("default", []).append(
                             _url(base, collections_dir, child)
                         )

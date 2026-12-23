@@ -168,13 +168,13 @@ For example:
 collections/networks/213-netflix/backdrops/t2_flat_4k.jpg
 ```
 
-With the default CDN base URL (media still hosted in the legacy repo) that becomes:
+With the default CDN base URL (media currently hosted in the legacy repo's `collections/` folder) that becomes:
 
 ```
 https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections/networks/213-netflix/backdrops/t2_flat_4k.jpg
 ```
 
-The base URL is not hard-coded in the catalog data: pass `--base-url` to `facet catalog` and point the gallery at jsDelivr, raw GitHub or your own CDN. When the media moves to `prsmstudio/facet`, rebuild with `--base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main"`.
+`--base-url` is the public URL of the **collections folder itself** (the folder containing `networks/`, `curated/`, …); asset paths are appended to it. It is not hard-coded in the catalog: point it at jsDelivr, raw GitHub or your own CDN. When the media moves to `prsmstudio/facet`, rebuild with `--base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main/collections"`.
 
 ---
 
@@ -183,15 +183,18 @@ The base URL is not hard-coded in the catalog data: pass `--base-url` to `facet 
 `facet catalog` scans a collections tree and writes a single machine-readable index:
 
 ```bash
-# From this repo, indexing the existing assets hosted in prism-wallpapers
+# From this repo, indexing the assets hosted in prism-wallpapers
+# (--tracked-only skips local files that have not been pushed yet)
 facet catalog \
   --collections "../prism-wallpapers/collections" \
-  --base-url "https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main" \
+  --tracked-only \
   --out catalog.json --site site
 
 # Once collections/ lives in this repo
-facet catalog --site site --base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main"
+facet catalog --site site --base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main/collections"
 ```
+
+`--tracked-only` uses `git ls-files` under `--collections` and ignores untracked renders, so every published catalog URL points at a file that actually exists on the CDN. Leave it off when scanning a folder that is not a git work tree.
 
 Each item looks like:
 
@@ -226,7 +229,7 @@ python -m http.server 8765 --directory site
 # open http://127.0.0.1:8765/
 ```
 
-The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main` while the media lives in the legacy repo. The gallery itself is plain HTML/CSS/JS in [`site/`](site) and reads `site/catalog.json`. It offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox (`←`/`→` to flip, `/` to focus search), copy-link buttons for every variant and asset, and deep links such as `?v=t2&r=4k&c=networks#item/networks/213-netflix`. No framework, no build step, no API keys in the browser.
+The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections` while the media lives in the legacy repo, and indexes **119 collections · 946 backdrops · 294 logos · 870 cards**. The gallery itself is plain HTML/CSS/JS in [`site/`](site) and reads `site/catalog.json`. It offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox (`←`/`→` to flip, `/` to focus search), copy-link buttons for every variant and asset, and deep links such as `?v=t2&r=4k&c=networks#item/networks/213-netflix`. No framework, no build step, no API keys in the browser.
 
 ### Publishing
 
@@ -271,7 +274,7 @@ The package loads `.env` from the project root on import. Overrides: `FACET_CACH
 python -m unittest discover -s tests -t . -v
 ```
 
-The 32 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, catalog scanning/URLs, output-path naming and MDBList/TMDb helpers. They do not require network access.
+The 34 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, catalog scanning/URLs, git-tracked filtering, output-path naming and MDBList/TMDb helpers. They do not require network access.
 
 ---
 
