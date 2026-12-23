@@ -1,0 +1,335 @@
+# Facet
+
+**Cinematic media backdrops by [PRSM Studio](https://github.com/prsmstudio).**  
+Facet turns TMDb metadata into faceted wallpaper collages — four compositions, two resolutions, and direct image links that media apps can use without an API key.
+
+> Previously four stand-alone scripts (`backdrop_T1.py`, `backdrop_T1_flat.py`, `backdrop_T2.py`, `backdrop_T2_flat.py`) in `prism-wallpapers`. Facet keeps the exact same look and output paths while sharing one renderer, JSON presets, a catalog generator and a static gallery.
+
+![Facet — every title, cut to fit.](docs/preview-hero.jpg)
+
+| Catalog | Detail & direct links |
+| --- | --- |
+| ![Facet catalog](docs/preview-catalog.jpg) | ![Facet lightbox](docs/preview-lightbox.jpg) |
+
+---
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Render backdrops](#render-backdrops)
+- [Presets & tuning](#presets--tuning)
+- [Output layout & direct links](#output-layout--direct-links)
+- [Catalog & static gallery](#catalog--static-gallery)
+- [Project layout](#project-layout)
+- [Tests](#tests)
+- [Presets reference](#presets-reference)
+- [What changed from prism-wallpapers](#what-changed-from-prism-wallpapers)
+- [Roadmap](#roadmap)
+- [Credits](#credits)
+
+---
+
+## Quick start
+
+Requirements: **Python 3.10+** (tested on 3.12) and an API key from [TMDb](https://www.themoviedb.org/settings/api). `FANART_API_KEY` and `MDBLIST_API_KEY` are optional (Fanart improves artwork quality; MDBList enables `--url` imports).
+
+```bash
+cd facet
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+source .venv/bin/activate
+pip install -e .
+
+cp .env.example .env   # then fill in TMDB_API_KEY (and optional keys)
+facet --version
+facet presets
+```
+
+`.env` and `.tmdb_cache/` are git-ignored. Never commit your keys.
+
+---
+
+## Render backdrops
+
+```bash
+# One composition for a network
+facet render --id 213 --type network --preset t2
+
+# All four compositions at 1080p into a custom folder
+facet render --id 213 --type network --preset t2_flat --res 1080p --output out/netflix
+
+# Curated lists: popular | trending | top_rated | upcoming
+facet render --id trending --type curated --preset t1_flat
+
+# Movies-only or TV-only variants for companies / genres / providers
+facet render --id 28-tv --type genre --preset t2
+facet render --id 213-movies --type network --preset t1
+
+# Several IDs merge into one collage (e.g. HBO + HBO Max)
+facet render --id 49 8304 --type network --preset t2
+
+# Import a public MDBList
+facet render --url "https://mdblist.com/lists/username/my-list" --sort imdbrating.desc --preset t2_flat
+
+# PNG output, custom glow colour, no gradient overlay
+facet render --id 41077 --type company --preset t2 --format png --accent 229,9,20 --no-gradient
+```
+
+Entity types: `network`, `provider`, `company` (alias `production_company`), `genre`, `curated`. IDs are TMDb IDs; append `-movies` or `-tv` to restrict the media type.
+
+| Flag | Description |
+| --- | --- |
+| `--id ID [ID ...]` | TMDb ID(s) |
+| `--type TYPE` | `network`, `provider`, `company`, `genre`, `curated` |
+| `--preset NAME_OR_PATH` | Preset name in `presets/` or path to a JSON file |
+| `--url URL` | MDBList URL or `username/list-slug` |
+| `--sort ORDER` | MDBList sort, default `score.desc` |
+| `--output DIR` | Explicit output folder (overrides collections layout) |
+| `--collections DIR` | Collections base directory (default `./collections`) |
+| `--res both\|1080p\|4k` | Resolutions to render, default `both` |
+| `--format jpg\|png` | Output format (default: preset `image_ext`) |
+| `--accent R,G,B` | Override the accent glow colour |
+| `--no-gradient` | Disable fade + glow overlay |
+| `--preset` | Name or path; default `t2` |
+
+Existing caches can be reused without copying them. Point Facet at the old cache or collections once:
+
+```bash
+# PowerShell
+$env:FACET_CACHE_DIR = "F:\Videos\MOVIES & TV\.scripts\prism-wallpapers\.tmdb_cache"
+$env:FACET_COLLECTIONS_DIR = "F:\Videos\MOVIES & TV\.scripts\prism-wallpapers\collections"
+```
+
+Or pass `--collections <dir>` to `render` / `catalog`.
+
+---
+
+## Presets & tuning
+
+Every render is driven by a `Preset` (see [`facet/config.py`](facet/config.py)); the four shipped presets are plain JSON files in [`presets/`](presets):
+
+| Preset | Layout | Output stem | Camera | Score |
+| --- | --- | --- | --- | --- |
+| `t1` | T1 — landscape grid | `t1` | perspective, tilt −10° | `recency_bonus` |
+| `t1_flat` | T1 — landscape grid | `t1_flat` | **truly flat** (no warp, tilt or pan) | `recency_bonus` |
+| `t2` | T2 — mixed portrait/landscape columns | `t2` | perspective, tilt −10° | `sqrt_age` |
+| `t2_flat` | T2 — mixed columns | `t2_flat` | **truly flat** | `sqrt_age` |
+
+Tune perspective and blur by editing a JSON preset (or copying it first):
+
+```json
+{
+  "tilt_deg": -10,
+  "pov_x": 1.0,
+  "pov_y": -1.0,
+  "warp_strength": 0.37,
+  "offset_x": 170,
+  "offset_y": -80,
+  "dof_blur_max": 10.0,
+  "dof_focus_x": 0.75,
+  "dof_focus_y": 0.25,
+  "dof_falloff": 1.5,
+  "focus_x": 0.7,
+  "focus_y": 0.2,
+  "focus_radius": 0.35,
+  "fade_left": 0.3,
+  "fade_right": 1.0
+}
+```
+
+- **Perspective mode** is active when `pov_x` or `pov_y` is non-zero (`-1…1`). `warp_strength` controls how much the far edge narrows.
+- **Flat mode** is active when `pov_x == 0` and `pov_y == 0`. Then `tilt_deg` rotates the frame and `offset_x` / `offset_y` pan in 1080p pixels (scaled ×2 for 4K). The flat presets set all of these to `0` for a level grid.
+- **Depth of field**: `dof_blur_max` is the blur radius in pixels at 1080p (doubled for 4K); `dof_focus_x/y` is the sharp point in normalized canvas coordinates; `dof_falloff` controls how quickly blur ramps up. Set `dof_blur_max` to `0` to disable.
+- **Focal cluster**: the best-scored titles are placed where `focus_x`, `focus_y`, `focus_radius` point (`focus_radius` is normalized to canvas width). `priority_cutoff` is the share of top titles reserved for focal tiles.
+- **T2 columns**: `col_pattern` alternates `"L"` (landscape) and `"P"` (portrait); `random_aspect_chance` flips a tile's format; `col_stagger` shifts odd columns down; `shuffle_seed` keeps layouts reproducible.
+
+Save a custom preset as `presets/my_look.json` and render with `facet render --preset presets/my_look.json …`. `output_stem` controls the filename (`<stem>_<resolution>.<ext>`) and is automatically indexed by the catalog even for custom variant names.
+
+`facet presets` lists available presets; `facet presets t2_flat` prints one as JSON.
+
+> **Studio UI:** the planned `facet studio` command will expose these same preset fields in a local FastAPI app and call the Python renderer, so what you tune is exactly what gets written. See [Roadmap](#roadmap).
+
+---
+
+## Output layout & direct links
+
+By default renders are written to `./collections` with a deterministic, URL-safe path:
+
+```
+collections/
+  <category>/<tmdb-id>[-movies|-tv]-<slug>/backdrops/<variant>_<resolution>.<ext>
+  curated/<keyword>/backdrops/<variant>_<resolution>.<ext>
+  mdblist/<list-label>/backdrops/<variant>_<resolution>.<ext>
+```
+
+For example:
+
+```
+collections/networks/213-netflix/backdrops/t2_flat_4k.jpg
+```
+
+With the default PRSM Studio CDN base URL that becomes:
+
+```
+https://cdn.jsdelivr.net/gh/prsmstudio/facet@main/collections/networks/213-netflix/backdrops/t2_flat_4k.jpg
+```
+
+The base URL is not hard-coded in the catalog data: pass `--base-url` to `facet catalog` and point the gallery at jsDelivr, raw GitHub or your own CDN.
+
+---
+
+## Catalog & static gallery
+
+`facet catalog` scans a collections tree and writes a single machine-readable index:
+
+```bash
+# From this repo, indexing the existing assets while media is still in prism-wallpapers
+facet catalog \
+  --collections "../prism-wallpapers/collections" \
+  --base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main" \
+  --out catalog.json --site site
+
+# Once collections/ lives in this repo (default flags)
+facet catalog --site site --base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main"
+```
+
+Each item looks like:
+
+```json
+{
+  "id": "213-netflix",
+  "category": "networks",
+  "type": "network",
+  "tmdb_id": 213,
+  "slug": "netflix",
+  "name": "Netflix",
+  "assets": {
+    "backdrops": {
+      "t1": { "4k": "https://…/t1_4k.jpg", "1080p": "https://…/t1_1080p.jpg" },
+      "t1_flat": { "4k": "…", "1080p": "…" },
+      "t2": { "4k": "…", "1080p": "…" },
+      "t2_flat": { "4k": "…", "1080p": "…" }
+    },
+    "logos": { "color": ["…"], "white": ["…"] },
+    "cards": { "transparent": ["…"] }
+  }
+}
+```
+
+Top-level fields: `name`, `studio`, `schema_version`, `base_url`, `generated_at`, `counts` (`items`, `by_category`, `backdrops`, `logos`, `cards`) and `items`.
+
+### Browsing the gallery locally
+
+```bash
+facet catalog --site site --base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main"
+python -m http.server 8765 --directory site
+# open http://127.0.0.1:8765/
+```
+
+The gallery is plain HTML/CSS/JS in [`site/`](site) and reads `site/catalog.json`. It offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox (`←`/`→` to flip, `/` to focus search), copy-link buttons for every variant and asset, and deep links such as `?v=t2&r=4k&c=networks#item/networks/213-netflix`. No framework, no build step, no API keys in the browser.
+
+### Publishing
+
+- **Site:** enable GitHub Pages for the `site/` folder of `prsmstudio/facet` (`.nojekyll` is already included).
+- **Assets:** jsDelivr serves the repo directly (`https://cdn.jsdelivr.net/gh/prsmstudio/facet@main/…`). Keep the heavy `collections/` media out of repeated history rewrites; regenerate only what changed.
+- **Scale:** GitHub Pages soft-limits sites around 1 GB and repos work best when large binaries are not churned. If the gallery grows a lot, move `collections/` to Cloudflare R2 or another CDN bucket and regenerate the catalog with the new `--base-url` — no code changes needed.
+
+---
+
+## Project layout
+
+```
+facet/
+├─ presets/                 # JSON presets: t1, t1_flat, t2, t2_flat
+├─ facet/
+│  ├─ cli.py                # `facet` entry point (render, catalog, presets)
+│  ├─ config.py             # Preset dataclass + loader
+│  ├─ pipeline.py           # title fetch → images → layout → warp → DOF → save
+│  ├─ layout.py             # T1 & T2 tile layout engines (with repeat fallbacks)
+│  ├─ render.py             # perspective warp, DOF, gradient, saving
+│  ├─ tiles.py              # crop / resize / rounded corners / opacity
+│  ├─ scoring.py            # recency_bonus & sqrt_age title ranking
+│  ├─ filtering.py          # adult / low-engagement / keyword safety filter
+│  ├─ catalog.py            # collections scanner + catalog.json writer
+│  ├─ paths.py              # project paths + env overrides
+│  └─ sources/              # tmdb.py, fanart.py (disk-cached), images.py, mdblist.py
+├─ site/                    # static gallery (index.html, styles.css, app.js, catalog.json)
+├─ tests/                   # stdlib unittest suite
+├─ catalog.json             # catalog generated at repo root
+├─ pyproject.toml
+└─ README.md
+```
+
+The package loads `.env` from the project root on import. Overrides: `FACET_CACHE_DIR`, `FACET_COLLECTIONS_DIR`, `FACET_PRESETS_DIR`.
+
+---
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -t . -v
+```
+
+The 32 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, catalog scanning/URLs, output-path naming and MDBList/TMDb helpers. They do not require network access.
+
+---
+
+## Presets reference
+
+| Field | Default | Notes |
+| --- | --- | --- |
+| `name`, `layout`, `output_stem` | `t1` / `t1` / `t1` | `layout` is `t1` or `t2` |
+| `score_mode` | `recency_bonus` | `recency_bonus` (T1) or `sqrt_age` (T2) |
+| `fetch_count` | `60` | Max titles pulled per render |
+| `landscape_w`, `portrait_w` | `400` / `200` (T1: 200 unused) | Tile width at 1080p; ×2 at 4K |
+| `gap`, `card_radius` | `8`, `8` | Spacing and corner rounding at 1080p |
+| `priority_cutoff` | `0.35` | Top share of images reserved for focal tiles |
+| `stagger_axis` | `row` | T1: `row` or `column` |
+| `col_pattern` | `["L","P",…]` | T2 column pattern |
+| `col_stagger` | `0.35` | T2 odd-column vertical shift (fraction of portrait height) |
+| `random_aspect_chance` | `0.35` | T2 chance to flip a tile format |
+| `shuffle_seed` | `42` | Deterministic shuffle / layout seed |
+| `fade_left`, `fade_right` | `0.3`, `1.0` | Tile opacity ramp from left to right |
+| `tilt_deg` | `-10` | Flat-mode rotation (`0` in flat presets) |
+| `offset_x`, `offset_y` | `170`, `-80` | Flat-mode pan in 1080p pixels |
+| `pov_x`, `pov_y` | `1.0`, `-1.0` | Perspective POV, `-1…1`; `0,0` enables flat mode |
+| `warp_strength` | `0.37` | Perspective distortion strength |
+| `focus_x`, `focus_y`, `focus_radius` | `0.7`, `0.2`, `0.35` | Focal cluster |
+| `dof_blur_max` | `10.0` | Max DOF blur radius at 1080p; `0` disables |
+| `dof_focus_x`, `dof_focus_y` | `0.75`, `0.25` | Sharp point for DOF |
+| `dof_falloff` | `1.5` | DOF ramp curve |
+| `accent`, `default_accent` | `null`, `[20,60,80]` | Glow colour override / fallback |
+| `image_ext`, `jpeg_quality` | `jpg`, `95` | `jpg` or `png`; quality for JPEG |
+
+Any unknown field in a preset JSON raises an error instead of being silently ignored.
+
+---
+
+## What changed from prism-wallpapers
+
+The old `prism-wallpapers` repo and its generated URLs were left untouched. For the full history see the original scripts; the important fixes in Facet are:
+
+- **T2 no longer renders a blank grid** once unique titles run out. The old fallback passed the already-exhausted list as its own cycle pool; Facet uses separate shared-placement pools that fall back to cycling through the available titles, so every slot is filled even with only a handful of titles.
+- **T1 with one landscape image** no longer raises `ZeroDivisionError`; the remaining tiles repeat the single image instead of leaving blank canvas.
+- **Adult / low-engagement filter is wired in.** `is_blocked()` now runs on every TMDb discovery page, curated list and MDBList item (it was defined but never called before).
+- **Provider and genre lookups** compare integer IDs correctly; previously `provider_id` / genre `id` (ints) were compared to string CLI args and always fell through to `unknown`.
+- **`--output` is respected** for all modes; curated/MDBList folder naming uses resolved IDs/labels instead of raw argument strings.
+- **Flat presets are truly flat.** `POV_X/Y = 0` previously still applied `TILT_DEG = -10` and `OFFSET_X/Y`. `t1_flat` and `t2_flat` now set tilt, offsets and warp to zero. If you want the old tilted look, set `tilt_deg: -10` and the offsets back in a copy of the preset.
+- **Fanart responses are cached** alongside TMDb responses, so repeat renders don't re-hit Fanart for every title.
+- **Config cleanup:** duplicate/dead knobs (`PERSPECTIVE_V`, `PERSPECTIVE_H`, `PRIORITY_ZONE`, duplicate `show_grad`, unused `file_4k` / `file_1080p`) were removed in favour of the single preset schema above.
+- **One renderer:** the four near-duplicate scripts became one layout/render pipeline plus JSON presets; the repeated tile pools and perspective code can no longer drift apart.
+
+---
+
+## Roadmap
+
+- [x] **Phase 1 — Core consolidation + fixes:** `facet` package, presets, CLI, bug fixes above, tests.
+- [x] **Phase 2 — Catalog + static gallery:** `catalog.json`, configurable CDN base URL, `site/` gallery with search, filters, lightbox and copyable direct links.
+- [ ] **Phase 3 — Local Studio UI:** `facet studio` (FastAPI + local browser UI) reusing the Python renderer for live perspective/blur/focus tuning and one-click re-render.
+- [ ] **Phase 4 — Hosted studio (optional):** WebGL preview, hosted CDN offload.
+
+---
+
+## Credits
+
+Built by **PRSM Studio**. Metadata and artwork come from [TMDb](https://www.themoviedb.org/), with optional artwork from [Fanart.tv](https://www.fanart.tv/) and lists from [MDBList](https://mdblist.com/). This product uses the TMDb API but is not endorsed or certified by TMDb. All posters, backdrops, logos and card artwork belong to their respective studios, networks and rights holders. Code is released under the [MIT License](LICENSE).

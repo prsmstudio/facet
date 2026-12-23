@@ -1,0 +1,30 @@
+# Secrets
+.env
+.env.local
+
+# Local API / image caches (can be several hundred MB)
+.tmdb_cache/
+.facet_cache/
+.cache/
+downloads/
+temp/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+notes.txt

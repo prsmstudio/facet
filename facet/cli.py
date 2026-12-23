@@ -1,0 +1,141 @@
+"""Facet command line interface."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Sequence
+
+from . import __version__
+from .catalog import build_catalog, write_catalog
+from .config import list_presets, load_preset
+from .paths import default_collections_dir, project_root
+from .pipeline import render_preset
+
+DEFAULT_BASE_URL = "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main"
+
+
+def _parse_accent(value: str) -> list[int]:
+    try:
+        parts = [int(p.strip()) for p in value.split(",")]
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("accent must be three comma-separated integers, e.g. 229,9,20") from exc
+    if len(parts) != 3 or any(not 0 <= c <= 255 for c in parts):
+        raise argparse.ArgumentTypeError("accent must be three integers between 0 and 255")
+    return parts
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="facet",
+        description="Facet — cinematic media backdrops by PRSM Studio",
+    )
+    parser.add_argument("--version", action="version", version=f"facet {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    # ---- render -----------------------------------------------------------
+    r = sub.add_parser("render", help="Render backdrops for one preset")
+    r.add_argument("--id", nargs="+", default=None, help="TMDb ID(s); append -movies or -tv to filter")
+    r.add_argument("--type", dest="id_type", default=None, help="network | provider | company | genre | curated")
+    r.add_argument("--preset", default="t2", help="Preset name in presets/ or path to a JSON preset (default: t2)")
+    r.add_argument("--url", default=None, help="MDBList URL or 'username/list-slug'")
+    r.add_argument("--sort", default="score.desc", help="MDBList sort, e.g. imdbrating.desc or score.desc")
+    r.add_argument("--output", default=None, help="Explicit output directory (overrides collections layout)")
+    r.add_argument("--collections", default=None, help="Collections base directory (default: ./collections)")
+    r.add_argument("--no-gradient", action="store_true", help="Disable gradient/glow overlay")
+    r.add_argument("--format", choices=["jpg", "png"], default=None, help="Output format (default: preset value)")
+    r.add_argument("--res", choices=["both", "1080p", "4k"], default="both", help="Resolution(s) to render (default: both)")
+    r.add_argument("--accent", type=_parse_accent, default=None, help="Override accent RGB, e.g. 229,9,20")
+    r.set_defaults(func=_cmd_render)
+
+    # ---- catalog ----------------------------------------------------------
+    c = sub.add_parser("catalog", help="Generate catalog.json by scanning collections/")
+    c.add_argument("--collections", default=None, help="Collections directory (default: ./collections)")
+    c.add_argument("--out", default=str(project_root() / "catalog.json"), help="Catalog JSON output path")
+    c.add_argument("--site", default=None, help="Optional site directory to also write catalog.json into")
+    c.add_argument("--base-url", default=DEFAULT_BASE_URL, help="CDN/base URL prepended to asset paths")
+    c.set_defaults(func=_cmd_catalog)
+
+    # ---- presets ----------------------------------------------------------
+    p = sub.add_parser("presets", help="List available presets or print one as JSON")
+    p.add_argument("name", nargs="?", default=None, help="Preset name to print")
+    p.set_defaults(func=_cmd_presets)
+
+    return parser
+
+
+def _cmd_render(args: argparse.Namespace) -> int:
+    try:
+        preset = load_preset(args.preset)
+    except (FileNotFoundError, ValueError) as exc:
+        raise SystemExit(f"  ✗ {exc}") from exc
+    if args.format:
+        preset.image_ext = args.format
+    tmdb_ids = args.id
+    if args.id_type == "curated" and tmdb_ids:
+        tmdb_ids = [str(tmdb_ids[0])]
+    render_preset(
+        tmdb_ids,
+        args.id_type,
+        args.url,
+        preset,
+        sort=args.sort,
+        output=args.output,
+        collections_dir=args.collections,
+        show_gradient=not args.no_gradient,
+        fmt=args.format,
+        resolution=args.res,
+        accent_override=args.accent,
+    )
+    return 0
+
+
+def _cmd_catalog(args: argparse.Namespace) -> int:
+    collections_dir = Path(args.collections) if args.collections else default_collections_dir()
+    try:
+        catalog = build_catalog(collections_dir, args.base_url)
+    except FileNotFoundError as exc:
+        raise SystemExit(f"  ✗ {exc}") from exc
+    paths = write_catalog(catalog, args.out, site_dir=args.site)
+    counts = catalog["counts"]
+    print(
+        f"  ✓ Catalog written: {counts['items']} items, {counts['backdrops']} backdrops, "
+        f"{counts['logos']} logos, {counts['cards']} cards"
+    )
+    for path in paths:
+        print(f"    - {path}  ({path.stat().st_size / 1024:.0f} KB)")
+    return 0
+
+
+def _cmd_presets(args: argparse.Namespace) -> int:
+    if args.name:
+        try:
+            preset = load_preset(args.name)
+        except (FileNotFoundError, ValueError) as exc:
+            raise SystemExit(f"  ✗ {exc}") from exc
+        print(json.dumps(preset.to_dict(), indent=2))
+        return 0
+    names = list_presets()
+    if not names:
+        print("  No presets found.")
+        return 1
+    for name in names:
+        preset = load_preset(name)
+        print(f"  {name:<10} layout={preset.layout}  stem={preset.output_stem}  score={preset.score_mode}")
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.func(args) or 0)
+    except KeyboardInterrupt:
+        print("\n  Cancelled.")
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())
