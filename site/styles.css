@@ -1731,7 +1731,7 @@ dialog.lightbox::backdrop {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  padding: 46px 28px 30px;
+  padding: 62px 28px 30px;
   border-left: 1px solid var(--line);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -2097,7 +2097,7 @@ dialog.lightbox::backdrop {
   }
 
   .lb-panel {
-    padding: 42px 22px 26px;
+    padding: 60px 22px 26px;
   }
 }
 
