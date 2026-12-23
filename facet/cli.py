@@ -14,7 +14,9 @@ from .config import list_presets, load_preset
 from .paths import default_collections_dir, project_root
 from .pipeline import render_preset
 
-DEFAULT_BASE_URL = "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main"
+# Media currently lives in the legacy prism-wallpapers repo, so that is where
+# direct asset URLs point until collections/ moves under prsmstudio/facet.
+DEFAULT_BASE_URL = "https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main"
 
 
 def _parse_accent(value: str) -> list[int]:

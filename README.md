@@ -168,13 +168,13 @@ For example:
 collections/networks/213-netflix/backdrops/t2_flat_4k.jpg
 ```
 
-With the default PRSM Studio CDN base URL that becomes:
+With the default CDN base URL (media still hosted in the legacy repo) that becomes:
 
 ```
-https://cdn.jsdelivr.net/gh/prsmstudio/facet@main/collections/networks/213-netflix/backdrops/t2_flat_4k.jpg
+https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections/networks/213-netflix/backdrops/t2_flat_4k.jpg
 ```
 
-The base URL is not hard-coded in the catalog data: pass `--base-url` to `facet catalog` and point the gallery at jsDelivr, raw GitHub or your own CDN.
+The base URL is not hard-coded in the catalog data: pass `--base-url` to `facet catalog` and point the gallery at jsDelivr, raw GitHub or your own CDN. When the media moves to `prsmstudio/facet`, rebuild with `--base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main"`.
 
 ---
 
@@ -183,13 +183,13 @@ The base URL is not hard-coded in the catalog data: pass `--base-url` to `facet 
 `facet catalog` scans a collections tree and writes a single machine-readable index:
 
 ```bash
-# From this repo, indexing the existing assets while media is still in prism-wallpapers
+# From this repo, indexing the existing assets hosted in prism-wallpapers
 facet catalog \
   --collections "../prism-wallpapers/collections" \
-  --base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main" \
+  --base-url "https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main" \
   --out catalog.json --site site
 
-# Once collections/ lives in this repo (default flags)
+# Once collections/ lives in this repo
 facet catalog --site site --base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main"
 ```
 
@@ -221,18 +221,18 @@ Top-level fields: `name`, `studio`, `schema_version`, `base_url`, `generated_at`
 ### Browsing the gallery locally
 
 ```bash
-facet catalog --site site --base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main"
+facet catalog --collections "../prism-wallpapers/collections" --out catalog.json --site site
 python -m http.server 8765 --directory site
 # open http://127.0.0.1:8765/
 ```
 
-The gallery is plain HTML/CSS/JS in [`site/`](site) and reads `site/catalog.json`. It offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox (`←`/`→` to flip, `/` to focus search), copy-link buttons for every variant and asset, and deep links such as `?v=t2&r=4k&c=networks#item/networks/213-netflix`. No framework, no build step, no API keys in the browser.
+The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main` while the media lives in the legacy repo. The gallery itself is plain HTML/CSS/JS in [`site/`](site) and reads `site/catalog.json`. It offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox (`←`/`→` to flip, `/` to focus search), copy-link buttons for every variant and asset, and deep links such as `?v=t2&r=4k&c=networks#item/networks/213-netflix`. No framework, no build step, no API keys in the browser.
 
 ### Publishing
 
 - **Site:** enable GitHub Pages for the `site/` folder of `prsmstudio/facet` (`.nojekyll` is already included).
-- **Assets:** jsDelivr serves the repo directly (`https://cdn.jsdelivr.net/gh/prsmstudio/facet@main/…`). Keep the heavy `collections/` media out of repeated history rewrites; regenerate only what changed.
-- **Scale:** GitHub Pages soft-limits sites around 1 GB and repos work best when large binaries are not churned. If the gallery grows a lot, move `collections/` to Cloudflare R2 or another CDN bucket and regenerate the catalog with the new `--base-url` — no code changes needed.
+- **Assets:** jsDelivr serves the media from `bramst0ne/prism-wallpapers@main` for now (`https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections/…`). New renders can be written into `prism-wallpapers/collections` or pointed at the new repo later.
+- **Scale:** GitHub Pages soft-limits sites around 1 GB and repos work best when large binaries are not churned. When ready, move `collections/` to `prsmstudio/facet` or Cloudflare R2 and regenerate the catalog with the new `--base-url` — no code changes needed.
 
 ---
 
