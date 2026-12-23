@@ -230,7 +230,7 @@ The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net
 
 ### Publishing
 
-- **Site:** enable GitHub Pages for the `site/` folder of `prsmstudio/facet` (`.nojekyll` is already included).
+- **Site:** enable GitHub Pages for `prsmstudio/facet` with **Settings → Pages → Build and deployment → Source: GitHub Actions**. The workflow in [`.github/workflows/pages.yml`](.github/workflows/pages.yml) uploads `site/` and deploys it on every push touching `site/`. (Branch publishing only supports `/` or `/docs`, which is why the gallery uses an Actions deploy.) GitHub Pages requires a public repo on the Free plan; for a private repo, either make the repo public or connect `site/` to Cloudflare Pages.
 - **Assets:** jsDelivr serves the media from `bramst0ne/prism-wallpapers@main` for now (`https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections/…`). New renders can be written into `prism-wallpapers/collections` or pointed at the new repo later.
 - **Scale:** GitHub Pages soft-limits sites around 1 GB and repos work best when large binaries are not churned. When ready, move `collections/` to `prsmstudio/facet` or Cloudflare R2 and regenerate the catalog with the new `--base-url` — no code changes needed.
 
@@ -240,6 +240,7 @@ The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net
 
 ```
 facet/
+├─ .github/workflows/pages.yml  # deploys site/ to GitHub Pages
 ├─ presets/                 # JSON presets: t1, t1_flat, t2, t2_flat
 ├─ facet/
 │  ├─ cli.py                # `facet` entry point (render, catalog, presets)
