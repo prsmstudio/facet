@@ -6,6 +6,9 @@
 .tmdb_cache/
 .facet_cache/
 .cache/
+# Studio final renders and saved local looks are working files.
+studio-output/
+recipes/
 downloads/
 temp/
 

@@ -11,4 +11,4 @@ for _stream in (sys.stdout, sys.stderr):
 
 from . import env as _env  # noqa: E402,F401  (loads .env on package import)
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

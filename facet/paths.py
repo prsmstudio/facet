@@ -4,6 +4,8 @@ Environment overrides:
     FACET_CACHE_DIR        override the TMDb JSON + image cache directory
     FACET_COLLECTIONS_DIR  override the default collections output directory
     FACET_PRESETS_DIR      override the presets directory
+    FACET_RECIPES_DIR      override where Studio saves custom look recipes
+    FACET_STUDIO_OUTPUT_DIR override where Studio writes final renders
 """
 
 from __future__ import annotations
@@ -34,3 +36,13 @@ def default_collections_dir() -> Path:
 def presets_dir() -> Path:
     override = os.getenv("FACET_PRESETS_DIR")
     return Path(override).expanduser() if override else project_root() / "presets"
+
+
+def recipes_dir() -> Path:
+    override = os.getenv("FACET_RECIPES_DIR")
+    return Path(override).expanduser() if override else project_root() / "recipes"
+
+
+def studio_output_dir() -> Path:
+    override = os.getenv("FACET_STUDIO_OUTPUT_DIR")
+    return Path(override).expanduser() if override else project_root() / "studio-output"

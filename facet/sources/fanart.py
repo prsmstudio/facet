@@ -89,7 +89,7 @@ def best_fanart_url(data: dict[str, Any] | None, kind: str) -> str | None:
 
 def get_external_ids(kind: str, tmdb_id: Any) -> dict[str, Any]:
     try:
-        res = _tmdb(f"/{kind}/{tmdb_id}/external_ids")
+        res = _tmdb(f"/{kind}/{tmdb_id}/external_ids", verbose=False)
         return res if isinstance(res, dict) else {}
     except Exception:
         return {}

@@ -20,6 +20,14 @@ TMDB_IMG_BASE = "https://image.tmdb.org/t/p"
 BACKDROP_SIZE = "w1280"
 POSTER_SIZE = "w780"
 CACHE_EXPIRATION_SECONDS = 604800
+WATCH_REGION = os.getenv("TMDB_WATCH_REGION", "US")
+
+CURATED_OPTIONS: list[dict[str, str]] = [
+    {"id": "popular", "name": "Popular", "note": "What TMDb users are watching now"},
+    {"id": "trending", "name": "Trending", "note": "Today's rising films and series"},
+    {"id": "top_rated", "name": "Top rated", "note": "The highest-rated catalogue"},
+    {"id": "upcoming-movies", "name": "Upcoming films", "note": "Films still on the way"},
+]
 
 
 def _api_key() -> str | None:
@@ -42,10 +50,13 @@ def parse_media_filter(raw_id: Any) -> tuple[str, str, bool, bool]:
     return target, clean, only_movies, only_tv
 
 
-def _tmdb(endpoint: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+def _tmdb(
+    endpoint: str, params: dict[str, Any] | None = None, *, verbose: bool = True
+) -> dict[str, Any]:
     api_key = _api_key()
     if not api_key:
-        print("  ❌ CRITICAL: No TMDb API key loaded.")
+        if verbose:
+            print("  ❌ CRITICAL: No TMDb API key loaded.")
         return {}
 
     # Keep the original parameter/caching scheme so existing .tmdb_cache hits still work.
@@ -65,32 +76,38 @@ def _tmdb(endpoint: str, params: dict[str, Any] | None = None) -> dict[str, Any]
             if file_age < CACHE_EXPIRATION_SECONDS:
                 with open(cache_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                print(f"  ⚡ CACHE HIT (Disk)! Reusing data for: {endpoint} (Age: {int(file_age)}s)")
+                if verbose:
+                    print(f"  ⚡ CACHE HIT (Disk)! Reusing data for: {endpoint} (Age: {int(file_age)}s)")
                 return data
         except Exception:
             pass
 
-    print(f"  🌐 CACHE MISS! Fetching fresh data from TMDb API for: {endpoint}")
+    if verbose:
+        print(f"  🌐 CACHE MISS! Fetching fresh data from TMDb API for: {endpoint}")
     url = f"{TMDB_BASE}{endpoint}"
     try:
         cache_dir().mkdir(parents=True, exist_ok=True)
         r = requests.get(url, params=p, timeout=15)
         if r.status_code == 200:
             data = r.json()
-            if "results" in data:
+            if verbose and "results" in data:
                 for item in data["results"]:
                     title_name = item.get("title") or item.get("name") or "Unknown Asset"
                     print(f"  🎬 Processing item: {item.get('id')} | {title_name}")
             with open(cache_file, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
             return data
-        print(f"  ⚠️ TMDb request failed for {endpoint}: HTTP {r.status_code}")
+        if verbose:
+            print(f"  ⚠️ TMDb request failed for {endpoint}: HTTP {r.status_code}")
     except Exception as exc:
-        print(f"  ⚠️ Request failed for {endpoint}: {exc}")
+        if verbose:
+            print(f"  ⚠️ Request failed for {endpoint}: {exc}")
     return {}
 
 
-def _pull_tv(extra: dict[str, Any], count: int) -> list[tuple[str, dict[str, Any]]]:
+def _pull_tv(
+    extra: dict[str, Any], count: int, *, verbose: bool = True
+) -> list[tuple[str, dict[str, Any]]]:
     items: list[tuple[str, dict[str, Any]]] = []
     for page in range(1, 6):
         data = _tmdb(
@@ -102,6 +119,7 @@ def _pull_tv(extra: dict[str, Any], count: int) -> list[tuple[str, dict[str, Any
                 "include_adult": False,
                 **extra,
             },
+            verbose=verbose,
         )
         for item in data.get("results", []):
             if not (item.get("backdrop_path") or item.get("poster_path")):
@@ -114,7 +132,9 @@ def _pull_tv(extra: dict[str, Any], count: int) -> list[tuple[str, dict[str, Any
     return items[:count]
 
 
-def _pull_movies(extra: dict[str, Any], count: int) -> list[tuple[str, dict[str, Any]]]:
+def _pull_movies(
+    extra: dict[str, Any], count: int, *, verbose: bool = True
+) -> list[tuple[str, dict[str, Any]]]:
     items: list[tuple[str, dict[str, Any]]] = []
     for page in range(1, 6):
         data = _tmdb(
@@ -126,6 +146,7 @@ def _pull_movies(extra: dict[str, Any], count: int) -> list[tuple[str, dict[str,
                 "include_adult": False,
                 **extra,
             },
+            verbose=verbose,
         )
         for item in data.get("results", []):
             if not (item.get("backdrop_path") or item.get("poster_path")):
@@ -138,8 +159,10 @@ def _pull_movies(extra: dict[str, Any], count: int) -> list[tuple[str, dict[str,
     return items[:count]
 
 
-def fetch_titles(tmdb_id: Any, id_type: str, count: int) -> list[tuple[str, dict[str, Any]]]:
-    """Fetch media items for a curated keyword or a TMDb entity (network/company/provider/genre)."""
+def fetch_titles(
+    tmdb_id: Any, id_type: str, count: int, *, verbose: bool = True
+) -> list[tuple[str, dict[str, Any]]]:
+    """Fetch media items for a curated chart or any supported TMDb entity."""
     id_type = normalize_id_type(id_type)
     target_id, clean_id, only_movies, only_tv = parse_media_filter(tmdb_id)
     combined: list[tuple[str, dict[str, Any]]] = []
@@ -176,23 +199,46 @@ def fetch_titles(tmdb_id: Any, id_type: str, count: int) -> list[tuple[str, dict
             ("tv", i) for i in t_data.get("results", [])
         ]
     elif id_type == "network":
-        combined = _pull_tv({"with_networks": clean_id}, count)
+        combined = _pull_tv({"with_networks": clean_id}, count, verbose=verbose)
     elif id_type == "company":
-        tv = [] if only_movies else _pull_tv({"with_companies": clean_id}, count)
-        movies = [] if only_tv else _pull_movies({"with_companies": clean_id}, count)
+        tv = [] if only_movies else _pull_tv({"with_companies": clean_id}, count, verbose=verbose)
+        movies = [] if only_tv else _pull_movies({"with_companies": clean_id}, count, verbose=verbose)
         combined = tv + movies
     elif id_type == "provider":
         tv = [] if only_movies else _pull_tv(
-            {"with_watch_providers": clean_id, "watch_region": "US"}, count
+            {"with_watch_providers": clean_id, "watch_region": WATCH_REGION},
+            count,
+            verbose=verbose,
         )
         movies = [] if only_tv else _pull_movies(
-            {"with_watch_providers": clean_id, "watch_region": "US"}, count
+            {"with_watch_providers": clean_id, "watch_region": WATCH_REGION},
+            count,
+            verbose=verbose,
         )
         combined = tv + movies
     elif id_type == "genre":
-        movies = [] if only_tv else _pull_movies({"with_genres": clean_id}, count)
-        tv = [] if only_movies else _pull_tv({"with_genres": clean_id}, count)
+        movies = [] if only_tv else _pull_movies({"with_genres": clean_id}, count, verbose=verbose)
+        tv = [] if only_movies else _pull_tv({"with_genres": clean_id}, count, verbose=verbose)
         combined = movies + tv
+    elif id_type == "keyword":
+        movies = [] if only_tv else _pull_movies({"with_keywords": clean_id}, count, verbose=verbose)
+        tv = [] if only_movies else _pull_tv({"with_keywords": clean_id}, count, verbose=verbose)
+        combined = movies + tv
+    elif id_type == "person":
+        movies = [] if only_tv else _pull_movies({"with_people": clean_id}, count, verbose=verbose)
+        tv = [] if only_movies else _pull_tv({"with_people": clean_id}, count, verbose=verbose)
+        combined = movies + tv
+    elif id_type == "collection":
+        if only_tv:
+            combined = []
+        else:
+            collection = _tmdb(f"/collection/{clean_id}", verbose=verbose)
+            parts = collection.get("parts", []) if isinstance(collection, dict) else []
+            combined = [
+                ("movie", {**part, "media_type": "movie"})
+                for part in parts
+                if isinstance(part, dict) and part.get("id")
+            ]
     else:
         raise SystemExit(f"  Unknown --type '{id_type}'.")
 
@@ -223,6 +269,8 @@ def fetch_titles(tmdb_id: Any, id_type: str, count: int) -> list[tuple[str, dict
 def resolve_entity_name(raw_id: Any, id_type: str | None) -> str:
     """Resolve the display name for a TMDb network/company/provider/genre ID."""
     id_type = normalize_id_type(id_type)
+    if id_type == "curated":
+        return str(raw_id).strip().lower().replace("_", "-")
     _, clean_id, _, _ = parse_media_filter(raw_id)
     try:
         if id_type == "network":
@@ -232,7 +280,7 @@ def resolve_entity_name(raw_id: Any, id_type: str | None) -> str:
         if id_type == "provider":
             target = int(clean_id)
             for endpoint in ("/watch/providers/tv", "/watch/providers/movie"):
-                providers = _tmdb(endpoint, {"watch_region": "US"}).get("results", [])
+                providers = _tmdb(endpoint, {"watch_region": WATCH_REGION}).get("results", [])
                 match = next(
                     (p for p in providers if int(p.get("provider_id", -1)) == target), None
                 )
@@ -242,15 +290,19 @@ def resolve_entity_name(raw_id: Any, id_type: str | None) -> str:
         if id_type == "genre":
             target = int(clean_id)
             all_genres = (
-                _tmdb("/genre/movie/list", {"language": "en-US"}).get("genres", [])
-                + _tmdb("/genre/tv/list", {"language": "en-US"}).get("genres", [])
+                _tmdb("/genre/movie/list", {"language": "en-US"}, verbose=False).get("genres", [])
+                + _tmdb("/genre/tv/list", {"language": "en-US"}, verbose=False).get("genres", [])
             )
             match = next(
                 (g for g in all_genres if int(g.get("id", -1)) == target), None
             )
             return (match.get("name", "") if match else "") or ""
-        if id_type == "curated":
-            return clean_id.replace("_", "-")
+        if id_type == "keyword":
+            return _tmdb(f"/keyword/{clean_id}", verbose=False).get("name", "") or ""
+        if id_type == "collection":
+            return _tmdb(f"/collection/{clean_id}", verbose=False).get("name", "") or ""
+        if id_type == "person":
+            return _tmdb(f"/person/{clean_id}", verbose=False).get("name", "") or ""
     except (TypeError, ValueError, KeyError):
         return ""
     except Exception:
@@ -266,3 +318,114 @@ def fetch_label(raw_id: Any, id_type: str | None) -> str:
         return f"{id_type_norm}_{raw_id}"
     safe = re.sub(r"[^\w]+", "_", name.strip().lower()).strip("_")
     return safe or f"{id_type_norm}_{raw_id}"
+
+
+def _search_row(item_id: Any, name: str, subtitle: str) -> dict[str, str]:
+    return {"id": str(item_id), "name": name, "subtitle": subtitle}
+
+
+def search_entities(id_type: str, query: str, limit: int = 8) -> list[dict[str, str]]:
+    """Resolve a human name to TMDb IDs for the Studio source picker.
+
+    TMDb has no network search endpoint, so ``network`` returns an empty list and
+    the Studio asks for a numeric ID instead.
+    """
+    id_type = normalize_id_type(id_type)
+    q = (query or "").strip()
+    limit = max(1, min(int(limit or 8), 12))
+
+    if id_type == "curated":
+        needle = q.lower()
+        rows = [
+            _search_row(opt["id"], opt["name"], opt["note"])
+            for opt in CURATED_OPTIONS
+            if not needle or needle in opt["name"].lower() or needle in opt["id"].lower()
+        ]
+        return rows[:limit]
+
+    if id_type in ("company", "keyword", "collection", "person"):
+        if not q:
+            return []
+        endpoint = {
+            "company": "/search/company",
+            "keyword": "/search/keyword",
+            "collection": "/search/collection",
+            "person": "/search/person",
+        }[id_type]
+        data = _tmdb(endpoint, {"query": q, "page": 1}, verbose=False)
+        rows: list[dict[str, str]] = []
+        for item in data.get("results", []):
+            item_id = item.get("id")
+            name = item.get("name") or item.get("title") or ""
+            if item_id is None or not name:
+                continue
+            if id_type == "company":
+                country = item.get("origin_country") or ""
+                subtitle = "Studio / company" + (f" · {country}" if country else "")
+            elif id_type == "keyword":
+                subtitle = "Keyword"
+            elif id_type == "collection":
+                subtitle = "Movie collection"
+            else:
+                dept = item.get("known_for_department") or "Person"
+                known = ", ".join(
+                    (k.get("title") or k.get("name") or "")
+                    for k in (item.get("known_for") or [])[:2]
+                    if isinstance(k, dict)
+                )
+                subtitle = dept + (f" · {known}" if known else "")
+            rows.append(_search_row(item_id, name, subtitle))
+            if len(rows) >= limit:
+                break
+        return rows
+
+    if id_type == "provider":
+        providers: dict[int, dict[str, Any]] = {}
+        for endpoint in ("/watch/providers/tv", "/watch/providers/movie"):
+            data = _tmdb(endpoint, {"watch_region": WATCH_REGION}, verbose=False)
+            for item in data.get("results", []):
+                pid = item.get("provider_id")
+                if pid is None:
+                    continue
+                priority = int(item.get("display_priority", 999) or 999)
+                existing = providers.get(pid)
+                if existing is None or priority < existing["priority"]:
+                    providers[pid] = {
+                        "name": item.get("provider_name") or f"Provider {pid}",
+                        "priority": priority,
+                    }
+        needle = q.lower()
+        matches = [
+            (int(pid), p["name"], p["priority"])
+            for pid, p in providers.items()
+            if not needle or needle in p["name"].lower()
+        ]
+        matches.sort(
+            key=lambda row: (
+                0 if row[1].lower().startswith(needle) else 1 if needle else 0,
+                row[2],
+                row[1].lower(),
+            )
+        )
+        return [
+            _search_row(pid, name, f"Streaming provider · ID {pid}")
+            for pid, name, _ in matches[:limit]
+        ]
+
+    if id_type == "genre":
+        genres: dict[int, str] = {}
+        for endpoint in ("/genre/movie/list", "/genre/tv/list"):
+            data = _tmdb(endpoint, {"language": "en-US"}, verbose=False)
+            for item in data.get("genres", []):
+                gid = item.get("id")
+                if gid is not None:
+                    genres.setdefault(int(gid), item.get("name") or f"Genre {gid}")
+        needle = q.lower()
+        rows = [
+            _search_row(gid, name, f"Genre · ID {gid}")
+            for gid, name in sorted(genres.items(), key=lambda kv: kv[1].lower())
+            if not needle or needle in name.lower()
+        ]
+        return rows[:limit]
+
+    return []

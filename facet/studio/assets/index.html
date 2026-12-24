@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Facet Studio — local optical workbench</title>
+  <meta name="description" content="Facet Studio: compose cinematic title-card walls from any TMDb source and tune the camera, focus and light locally.">
+  <meta name="theme-color" content="#090b0f">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/studio.css">
+</head>
+<body>
+  <a class="skip-link" href="#stage">Skip to preview</a>
+
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffb03a"/>
+        <stop offset=".48" stop-color="#ff5f4d"/>
+        <stop offset="1" stop-color="#8d7bff"/>
+      </linearGradient>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4M8 20v-6h8v6"/></symbol>
+      <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r=".9" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r=".9" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 7"/><path d="M4 5v5h5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="2.6"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 9 5 5 5-5"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="grain-fixed" aria-hidden="true"></div>
+
+  <div class="studio-shell">
+    <header class="studio-header">
+      <div class="brand" aria-label="Facet Studio">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M10 4h12l7 9-11 15L3 13z"/>
+          <path class="mark-facets" d="M3 13h26M10 4l5 9 4-9M15 13l3 15M15 13 8 25M15 13l7 12"/>
+        </svg>
+        <span class="brand-word">Facet</span>
+        <span class="brand-tag">Studio</span>
+      </div>
+      <div class="header-mid">
+        <span class="local-chip"><svg class="icon icon-sm"><use href="#i-lock"></use></svg><span>Local workbench · keys stay on this machine</span></span>
+      </div>
+      <div class="header-actions">
+        <button id="reset-look" class="btn btn-quiet" type="button" title="Return to the default mixed / angled look">
+          <svg class="icon icon-sm"><use href="#i-reset"></use></svg><span>Reset look</span>
+        </button>
+        <button id="save-look" class="btn btn-outline" type="button">
+          <svg class="icon icon-sm"><use href="#i-save"></use></svg><span>Save look</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="workbench">
+      <!-- ============================= SOURCE ============================= -->
+      <aside class="rail rail-source" aria-label="Source and looks">
+        <section class="panel-block" id="source-block">
+          <div class="block-head">
+            <h2 class="serif">Source</h2>
+            <p class="block-lede">Any TMDb entity — by name or numeric ID.</p>
+          </div>
+
+          <div class="type-row">
+            <label class="mini-label" for="source-type">Type</label>
+            <div class="select-wrap">
+              <select id="source-type" aria-describedby="source-hint"></select>
+              <svg class="icon icon-sm select-chevron"><use href="#i-chevron"></use></svg>
+            </div>
+          </div>
+
+          <div id="search-wrap" class="search-wrap">
+            <label class="mini-label" for="source-search">Search by name</label>
+            <div class="search-box">
+              <svg class="icon icon-sm"><use href="#i-search"></use></svg>
+              <input id="source-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search TMDb…">
+            </div>
+            <div id="search-results" class="search-results" role="listbox" aria-label="Search results" hidden></div>
+          </div>
+
+          <div id="curated-wrap" class="curated-list" hidden></div>
+
+          <div id="id-wrap" class="id-wrap">
+            <label class="mini-label" for="source-id" id="source-id-label">TMDb ID</label>
+            <div class="id-line">
+              <input id="source-id" type="text" autocomplete="off" spellcheck="false" inputmode="numeric" placeholder="213" aria-describedby="source-hint">
+              <button id="load-source" class="btn btn-paper" type="button">Load</button>
+            </div>
+          </div>
+          <p id="source-hint" class="hint"></p>
+
+          <div class="source-options">
+            <div class="opt">
+              <label class="mini-label" for="fetch-count">Titles in pool</label>
+              <input id="fetch-count" type="number" min="4" max="120" step="1" value="60" inputmode="numeric">
+            </div>
+            <div class="opt" id="ranking-opt">
+              <label class="mini-label" for="source-ranking">Ranking</label>
+              <div class="select-wrap">
+                <select id="source-ranking">
+                  <option value="sqrt_age">Balanced catalogue</option>
+                  <option value="recency_bonus">Newer releases first</option>
+                </select>
+                <svg class="icon icon-sm select-chevron"><use href="#i-chevron"></use></svg>
+              </div>
+            </div>
+            <div class="opt" id="media-opt">
+              <label class="mini-label" for="source-media">Film &amp; TV</label>
+              <div class="select-wrap">
+                <select id="source-media">
+                  <option value="all">All</option>
+                  <option value="movies">Movies only</option>
+                  <option value="tv">TV only</option>
+                </select>
+                <svg class="icon icon-sm select-chevron"><use href="#i-chevron"></use></svg>
+              </div>
+            </div>
+          </div>
+
+          <div id="source-status" class="source-status" hidden></div>
+        </section>
+
+        <section class="panel-block looks-block">
+          <div class="block-head">
+            <h2 class="serif">Starting looks</h2>
+            <p class="block-lede">Proven cuts to start from. Every control stays yours.</p>
+          </div>
+          <div id="look-grid" class="look-grid"></div>
+          <div class="saved-head">
+            <h3>Saved looks</h3>
+            <span id="saved-count" class="saved-count"></span>
+          </div>
+          <div id="recipe-list" class="recipe-list"></div>
+        </section>
+      </aside>
+
+      <!-- ============================= STAGE ============================= -->
+      <main class="stage" id="stage">
+        <div class="stage-bar">
+          <div class="stage-heading">
+            <p class="stage-kicker" id="stage-kicker">No source yet</p>
+            <h1 id="stage-title">Untitled wall</h1>
+          </div>
+          <div class="stage-tools">
+            <button id="guides-toggle" class="tool-btn" type="button" aria-pressed="true" title="Show focal, sharp-point and POV guides">
+              <svg class="icon icon-sm"><use href="#i-eye"></use></svg><span>Guides</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-viewport" id="stage-viewport">
+          <div class="stage-frame is-empty" id="stage-frame">
+            <div class="empty-state" id="empty-state">
+              <svg class="mark mark-xl" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M10 4h12l7 9-11 15L3 13z"/>
+                <path class="mark-facets" d="M3 13h26M10 4l5 9 4-9M15 13l3 15M15 13 8 25M15 13l7 12"/>
+              </svg>
+              <div class="empty-copy">
+                <h2 class="serif">Give the wall something to hold.</h2>
+                <p>Search a network, studio, person, collection or keyword. Then pull the camera, focus and light until the frame feels right.</p>
+              </div>
+              <div class="samples-wrap">
+                <p class="mini-label">Try a source</p>
+                <div id="sample-list" class="sample-list"></div>
+              </div>
+            </div>
+
+            <img id="preview-img" alt="" hidden>
+            <div class="frame-loading" id="frame-loading" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="frame-loading-text">Preparing preview…</span>
+            </div>
+            <div class="optics-overlay" id="optics-overlay" hidden aria-hidden="true">
+              <svg id="optics-svg" viewBox="0 0 1000 562.5" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+            <div class="frame-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+
+        <div class="stage-foot">
+          <div class="preview-state" aria-live="polite">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="status-text">Waiting for a source</span>
+          </div>
+          <div class="stage-stats" id="stage-stats"></div>
+        </div>
+      </main>
+
+      <!-- ============================ CONTROLS ============================ -->
+      <aside class="rail rail-controls" aria-label="Optical controls">
+        <div class="controls-scroll" id="controls-scroll">
+          <details class="group" open>
+            <summary>
+              <span class="group-title"><span class="serif">Camera</span></span>
+              <span class="group-note">How the wall sits in space</span>
+              <svg class="icon icon-sm group-chevron"><use href="#i-chevron"></use></svg>
+            </summary>
+            <div class="group-body">
+              <div class="seg" id="camera-mode" role="group" aria-label="Camera style">
+                <button type="button" data-camera="perspective">Perspective</button>
+                <button type="button" data-camera="flat">Flat tilt &amp; pan</button>
+              </div>
+              <div id="camera-perspective-controls" class="control-stack"></div>
+              <div id="camera-flat-controls" class="control-stack" hidden></div>
+              <p class="group-hint" id="camera-hint"></p>
+            </div>
+          </details>
+
+          <details class="group" open>
+            <summary>
+              <span class="group-title"><span class="serif">Grid</span></span>
+              <span class="group-note">Card rhythm and scale</span>
+              <svg class="icon icon-sm group-chevron"><use href="#i-chevron"></use></svg>
+            </summary>
+            <div class="group-body">
+              <div class="arrangement-picker" id="arrangement-picker" role="group" aria-label="Card arrangement">
+                <button type="button" data-layout="t1">
+                  <svg class="arr-glyph" viewBox="0 0 72 42" aria-hidden="true"><rect x="4" y="6" width="18" height="10" rx="2"/><rect x="27" y="6" width="18" height="10" rx="2"/><rect x="50" y="6" width="18" height="10" rx="2"/><rect x="15" y="22" width="18" height="10" rx="2"/><rect x="38" y="22" width="18" height="10" rx="2"/></svg>
+                  <span class="arr-name">Wide grid</span>
+                  <span class="arr-sub">Landscape cards</span>
+                </button>
+                <button type="button" data-layout="t2">
+                  <svg class="arr-glyph" viewBox="0 0 72 42" aria-hidden="true"><rect x="4" y="5" width="16" height="10" rx="2"/><rect x="6" y="18" width="12" height="18" rx="2"/><rect x="24" y="3" width="11" height="16" rx="2"/><rect x="24" y="22" width="11" height="16" rx="2"/><rect x="41" y="5" width="16" height="10" rx="2"/><rect x="43" y="18" width="12" height="18" rx="2"/><rect x="60" y="3" width="10" height="16" rx="2"/><rect x="60" y="22" width="10" height="16" rx="2"/></svg>
+                  <span class="arr-name">Mixed columns</span>
+                  <span class="arr-sub">Posters + landscape</span>
+                </button>
+              </div>
+              <div id="arr-common" class="control-stack"></div>
+              <div id="arr-t1" class="control-stack" hidden>
+                <div class="field select-field">
+                  <label for="stagger-axis">Stagger along</label>
+                  <div class="select-wrap">
+                    <select id="stagger-axis">
+                      <option value="row">Alternate rows</option>
+                      <option value="column">Alternate columns</option>
+                    </select>
+                    <svg class="icon icon-sm select-chevron"><use href="#i-chevron"></use></svg>
+                  </div>
+                </div>
+              </div>
+              <div id="arr-t2" class="control-stack" hidden>
+                <div class="field select-field">
+                  <label for="col-rhythm">Column rhythm</label>
+                  <div class="select-wrap">
+                    <select id="col-rhythm">
+                      <option value="alternating">Alternating wide &amp; poster</option>
+                      <option value="wide-led">Two wide, one poster</option>
+                      <option value="poster-led">Poster, wide, poster</option>
+                      <option value="wide">Wide columns only</option>
+                      <option value="poster">Poster columns only</option>
+                      <option value="wide-wide-poster-poster">Pairs: two wide, two poster</option>
+                    </select>
+                    <svg class="icon icon-sm select-chevron"><use href="#i-chevron"></use></svg>
+                  </div>
+                </div>
+                <div id="arr-t2-extra" class="control-stack"></div>
+              </div>
+              <div class="seed-row">
+                <span class="mini-label">Shuffle seed</span>
+                <div class="seed-line">
+                  <input id="shuffle-seed" type="number" min="0" max="999999" step="1" value="42" inputmode="numeric" aria-label="Shuffle seed">
+                  <button id="reroll-seed" class="icon-btn" type="button" title="Try another shuffle" aria-label="Try another shuffle">
+                    <svg class="icon icon-sm"><use href="#i-dice"></use></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details class="group" open>
+            <summary>
+              <span class="group-title"><span class="serif">Focus</span></span>
+              <span class="group-note">Where the best titles land</span>
+              <svg class="icon icon-sm group-chevron"><use href="#i-chevron"></use></svg>
+            </summary>
+            <div class="group-body">
+              <div id="focus-controls" class="control-stack"></div>
+            </div>
+          </details>
+
+          <details class="group" open>
+            <summary>
+              <span class="group-title"><span class="serif">Depth of field</span></span>
+              <span class="group-note">Sharp here, soft at the edges</span>
+              <svg class="icon icon-sm group-chevron"><use href="#i-chevron"></use></svg>
+            </summary>
+            <div class="group-body">
+              <div id="dof-controls" class="control-stack"></div>
+            </div>
+          </details>
+
+          <details class="group" open>
+            <summary>
+              <span class="group-title"><span class="serif">Light</span></span>
+              <span class="group-note">Exposure ramp and glow</span>
+              <svg class="icon icon-sm group-chevron"><use href="#i-chevron"></use></svg>
+            </summary>
+            <div class="group-body">
+              <div id="light-controls" class="control-stack"></div>
+              <div class="switch-row">
+                <div>
+                  <label class="switch-label" for="show-gradient">Fades and glow overlay</label>
+                  <p class="field-hint">Darkens the left and lower edges and adds the accent glow.</p>
+                </div>
+                <label class="switch">
+                  <input id="show-gradient" type="checkbox" checked>
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="accent-row">
+                <div class="accent-copy">
+                  <span class="mini-label">Accent glow</span>
+                  <span id="accent-state" class="field-hint">Preset default</span>
+                </div>
+                <div class="accent-tools">
+                  <input id="accent-color" type="color" value="#143c50" aria-label="Accent glow colour">
+                  <button id="accent-reset" class="text-btn" type="button">Use default</button>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details class="group" open>
+            <summary>
+              <span class="group-title"><span class="serif">Output</span></span>
+              <span class="group-note">Size, format and file name</span>
+              <svg class="icon icon-sm group-chevron"><use href="#i-chevron"></use></svg>
+            </summary>
+            <div class="group-body">
+              <div class="field">
+                <span class="field-label">Resolution</span>
+                <div class="seg" id="resolution-picker" role="group" aria-label="Output resolution">
+                  <button type="button" data-resolution="1080p">1080p</button>
+                  <button type="button" data-resolution="4k">4K</button>
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-label">Format</span>
+                <div class="seg" id="format-picker" role="group" aria-label="Output format">
+                  <button type="button" data-format="jpg">JPG</button>
+                  <button type="button" data-format="png">PNG</button>
+                </div>
+              </div>
+              <div id="output-extra" class="control-stack"></div>
+              <div class="field">
+                <label class="field-label" for="output-stem">File name</label>
+                <div class="stem-line">
+                  <input id="output-stem" type="text" maxlength="48" autocomplete="off" spellcheck="false" value="studio">
+                  <span id="stem-suffix" class="stem-suffix">_1080p.jpg</span>
+                </div>
+                <p class="field-hint">Lowercase letters, numbers, hyphen or underscore.</p>
+              </div>
+              <button id="copy-preset" class="text-btn copy-preset" type="button">
+                <svg class="icon icon-sm"><use href="#i-copy"></use></svg><span>Copy recipe JSON</span>
+              </button>
+            </div>
+          </details>
+        </div>
+
+        <div class="controls-foot">
+          <div id="render-progress" class="render-progress" hidden>
+            <div class="render-progress-head"><span id="render-stage">Rendering…</span><span id="render-percent">0%</span></div>
+            <div class="progress-track"><span id="render-bar"></span></div>
+          </div>
+          <button id="render-button" class="btn btn-render" type="button" disabled>
+            <span class="render-label"><svg class="icon"><use href="#i-spark"></use></svg><span>Render final</span></span>
+            <span id="render-dims" class="render-dims">1080p · JPG</span>
+          </button>
+          <p id="output-note" class="foot-note">Silent until a source is ready.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <dialog id="save-dialog" class="sheet-dialog">
+    <form id="save-form" method="dialog">
+      <div class="dialog-head">
+        <p class="mini-label">Saved look</p>
+        <h2 class="serif">Name this recipe</h2>
+        <p>It becomes a plain Facet preset in <code>recipes/</code> — reusable here and with <code>facet render --preset</code>.</p>
+      </div>
+      <label class="mini-label" for="look-name">Look name</label>
+      <input id="look-name" type="text" maxlength="60" autocomplete="off" placeholder="Neon drift">
+      <p id="save-error" class="dialog-error" hidden></p>
+      <div class="dialog-actions">
+        <button id="save-cancel" class="btn btn-quiet" type="button">Cancel</button>
+        <button id="save-confirm" class="btn btn-paper" type="submit">Save look</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="result-dialog" class="result-dialog">
+    <div class="result-shell">
+      <div class="result-media">
+        <img id="result-img" alt="Final rendered backdrop">
+      </div>
+      <div class="result-info">
+        <p class="mini-label">Final render</p>
+        <h2 class="serif">The frame is ready.</h2>
+        <p id="result-meta" class="result-meta"></p>
+        <code id="result-path" class="result-path"></code>
+        <div class="result-actions">
+          <a id="result-open" class="btn btn-outline" target="_blank" rel="noopener">
+            <svg class="icon icon-sm"><use href="#i-arrow-up-right"></use></svg><span>Open full size</span>
+          </a>
+          <a id="result-download" class="btn btn-paper">
+            <svg class="icon icon-sm"><use href="#i-download"></use></svg><span>Download</span>
+          </a>
+        </div>
+        <button id="result-close" class="btn btn-quiet result-close" type="button">Back to studio</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <p class="noscript">Facet Studio needs JavaScript to render previews. Enable it and reload this page.</p>
+  </noscript>
+
+  <script src="/assets/studio.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 # Facet
 
 **Cinematic media backdrops by [PRSM Studio](https://github.com/prsmstudio).**  
-Facet turns TMDb metadata into faceted wallpaper collages — four compositions, two resolutions, and direct image links that media apps can use without an API key.
+Facet turns TMDb metadata into faceted wallpaper collages — four stable compositions, two resolutions, direct image links for media apps, and a local browser Studio for tuning new looks without touching code.
 
 > Previously four stand-alone scripts (`backdrop_T1.py`, `backdrop_T1_flat.py`, `backdrop_T2.py`, `backdrop_T2_flat.py`) in `prism-wallpapers`. Facet keeps the exact same look and output paths while sharing one renderer, JSON presets, a catalog generator and a static gallery.
 
@@ -18,6 +18,7 @@ Facet turns TMDb metadata into faceted wallpaper collages — four compositions,
 - [Quick start](#quick-start)
 - [Render backdrops](#render-backdrops)
 - [Presets & tuning](#presets--tuning)
+- [Studio UI](#studio-ui)
 - [Output layout & direct links](#output-layout--direct-links)
 - [Catalog & static gallery](#catalog--static-gallery)
 - [Project layout](#project-layout)
@@ -31,7 +32,7 @@ Facet turns TMDb metadata into faceted wallpaper collages — four compositions,
 
 ## Quick start
 
-Requirements: **Python 3.10+** (tested on 3.12) and an API key from [TMDb](https://www.themoviedb.org/settings/api). `FANART_API_KEY` and `MDBLIST_API_KEY` are optional (Fanart improves artwork quality; MDBList enables `--url` imports).
+Requirements: **Python 3.10+** (tested on 3.12) and an API key from [TMDb](https://www.themoviedb.org/settings/api). `FANART_API_KEY` and `MDBLIST_API_KEY` are optional (Fanart improves artwork quality; MDBList enables `--url` imports and Studio list sources). `pip install -e .` includes the FastAPI/uvicorn dependencies for `facet studio`.
 
 ```bash
 cd facet
@@ -43,6 +44,7 @@ pip install -e .
 cp .env.example .env   # then fill in TMDB_API_KEY (and optional keys)
 facet --version
 facet presets
+facet studio           # local workbench at http://127.0.0.1:8787
 ```
 
 `.env` and `.tmdb_cache/` are git-ignored. Never commit your keys.
@@ -61,6 +63,11 @@ facet render --id 213 --type network --preset t2_flat --res 1080p --output out/n
 # Curated lists: popular | trending | top_rated | upcoming
 facet render --id trending --type curated --preset t1_flat
 
+# Keyword, person, or movie collection
+facet render --id 9715 --type keyword --preset t2
+facet render --id 287 --type person --preset t1_flat
+facet render --id 1241 --type collection --preset t2_flat
+
 # Movies-only or TV-only variants for companies / genres / providers
 facet render --id 28-tv --type genre --preset t2
 facet render --id 213-movies --type network --preset t1
@@ -75,12 +82,12 @@ facet render --url "https://mdblist.com/lists/username/my-list" --sort imdbratin
 facet render --id 41077 --type company --preset t2 --format png --accent 229,9,20 --no-gradient
 ```
 
-Entity types: `network`, `provider`, `company` (alias `production_company`), `genre`, `curated`. IDs are TMDb IDs; append `-movies` or `-tv` to restrict the media type.
+Entity types: `network`, `provider`, `company` (alias `production_company`), `genre`, `keyword`, `person`, `collection`, `curated`. IDs are TMDb IDs; append `-movies` or `-tv` to restrict the media type. People combine films and series; collections are films only. Watch providers use `TMDB_WATCH_REGION` (default `US`).
 
 | Flag | Description |
 | --- | --- |
 | `--id ID [ID ...]` | TMDb ID(s) |
-| `--type TYPE` | `network`, `provider`, `company`, `genre`, `curated` |
+| `--type TYPE` | `network`, `provider`, `company`, `genre`, `keyword`, `person`, `collection`, `curated` |
 | `--preset NAME_OR_PATH` | Preset name in `presets/` or path to a JSON file |
 | `--url URL` | MDBList URL or `username/list-slug` |
 | `--sort ORDER` | MDBList sort, default `score.desc` |
@@ -147,7 +154,54 @@ Save a custom preset as `presets/my_look.json` and render with `facet render --p
 
 `facet presets` lists available presets; `facet presets t2_flat` prints one as JSON.
 
-> **Studio UI:** the planned `facet studio` command will expose these same preset fields in a local FastAPI app and call the Python renderer, so what you tune is exactly what gets written. See [Roadmap](#roadmap).
+---
+
+## Studio UI
+
+`facet studio` starts a local FastAPI server on `127.0.0.1:8787`, opens your browser, and renders every preview and final frame with the same Python engine as the CLI. It is a local workbench only: no accounts, no hosting, and API keys stay inside the Python process (the page can only see whether each key is present).
+
+```bash
+facet studio
+# → http://127.0.0.1:8787/ opens automatically
+
+# Keep the tab manual, use another port, and keep working files apart
+facet studio --no-open --port 8790 --recipes-dir looks --output-dir renders
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `--host` | `127.0.0.1` | Bind address. Keep the loopback default unless you intentionally need LAN access. |
+| `--port` | `8787` | Local port |
+| `--no-open` | off | Do not open the default browser |
+| `--recipes-dir DIR` | `./recipes` | Where saved looks (recipe JSON files) are written |
+| `--output-dir DIR` | `./studio-output` | Where final renders are written |
+
+![Facet Studio — local optical workbench](docs/preview-studio.jpg)
+
+### Sources
+
+- **TMDb entities:** network, streaming provider, studio/company, person, keyword, genre and movie collection. Enter any numeric TMDb ID directly, or search by name for providers, companies, people, keywords, collections and genres. TMDb has no network search endpoint, so a network always needs its ID; the type hint shows an example (`213` is Netflix). Watch providers follow `TMDB_WATCH_REGION` (default `US`).
+- **Curated charts:** `popular`, `trending`, `top_rated`, `upcoming-movies`.
+- **MDBList:** paste a public list URL such as `https://mdblist.com/lists/<user>/<slug>`. Requires `MDBLIST_API_KEY`; list entries are resolved to TMDb items through their IMDb IDs.
+- **Media filter:** Film & TV applies the same `-movies` / `-tv` restrictions as the CLI. People pool films and series together; movie collections are films only, so a TV-only collection request is rejected.
+- If an ID is invalid or a source has no artwork, the error card keeps the previous source and preview intact. Prepared artwork is cached in memory for the two most recent sources; older sources reload automatically when needed.
+
+### Tuning and looks
+
+- Controls are direct optical parameters, grouped as **Camera**, **Grid**, **Focus**, **Depth of field**, **Light** and **Output**. **Perspective** uses `pov_x`, `pov_y` and `warp_strength`; **Flat tilt & pan** rotates the whole grid (`tilt_deg`) and pans it (`offset_x`, `offset_y`) with no warp.
+- Camera and arrangement are independent: either **Perspective** or **Flat tilt & pan** works with either **Wide grid** or **Mixed columns**. The four shipped presets appear as starting looks (`t1`, `t1_flat`, `t2`, `t2_flat`), not as fixed modes; the first adjustment turns the draft into a custom look. **Reset look** returns to the default mixed/angled look (`t2`).
+- **Save look** writes a plain `Preset` JSON file to `recipes/<id>.json`, using the same schema as `presets/`. Load it in Studio, or render it from the CLI:
+
+  ```bash
+  facet render --preset recipes/neon-drift.json --id 9715 --type keyword --res 1080p
+  ```
+
+- **Fades and glow overlay** is a render-time toggle and is deliberately not stored in a recipe; the recipe stores the fade/glow values and accent colour, while Studio remembers the per-browser toggle in `localStorage`.
+- Previews are 1280×720 JPEGs rendered locally and cached (24 entries). Rapid slider changes carry sequence numbers so stale preview responses are discarded instead of overwriting a newer view.
+- **Render final** writes a full-frame 1080p (1920×1080) or 4K (3840×2160) JPG or PNG to `studio-output/<source-slug>/<stem>_<resolution>.<ext>`, then offers open/download from the result dialog. Existing files with the same name are overwritten.
+- Draft settings and UI toggles are stored in browser `localStorage` under `facet.studio.v1`. Guides and overlay toggles are UI preferences; saves and renders are explicit actions.
+
+Environment overrides: `FACET_RECIPES_DIR` (saved looks), `FACET_STUDIO_OUTPUT_DIR` (final renders), `FACET_CACHE_DIR` (TMDb/Fanart/image cache), `FACET_PRESETS_DIR` and `FACET_COLLECTIONS_DIR`. `recipes/`, `studio-output/`, `.env` and caches are git-ignored.
 
 ---
 
@@ -245,8 +299,9 @@ The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net
 facet/
 ├─ .github/workflows/pages.yml  # deploys site/ to GitHub Pages
 ├─ presets/                 # JSON presets: t1, t1_flat, t2, t2_flat
+├─ docs/                    # README preview images
 ├─ facet/
-│  ├─ cli.py                # `facet` entry point (render, catalog, presets)
+│  ├─ cli.py                # `facet` entry point (render, studio, catalog, presets)
 │  ├─ config.py             # Preset dataclass + loader
 │  ├─ pipeline.py           # title fetch → images → layout → warp → DOF → save
 │  ├─ layout.py             # T1 & T2 tile layout engines (with repeat fallbacks)
@@ -256,15 +311,16 @@ facet/
 │  ├─ filtering.py          # adult / low-engagement / keyword safety filter
 │  ├─ catalog.py            # collections scanner + catalog.json writer
 │  ├─ paths.py              # project paths + env overrides
-│  └─ sources/              # tmdb.py, fanart.py (disk-cached), images.py, mdblist.py
+│  ├─ sources/              # tmdb.py, fanart.py (disk-cached), images.py, mdblist.py
+│  └─ studio/               # FastAPI app, jobs, sources, recipes, assets/ UI
 ├─ site/                    # static gallery (index.html, styles.css, app.js, catalog.json)
-├─ tests/                   # stdlib unittest suite
+├─ tests/                   # stdlib unittest suite (test_facet.py, test_studio.py)
 ├─ catalog.json             # catalog generated at repo root
 ├─ pyproject.toml
 └─ README.md
 ```
 
-The package loads `.env` from the project root on import. Overrides: `FACET_CACHE_DIR`, `FACET_COLLECTIONS_DIR`, `FACET_PRESETS_DIR`.
+The package loads `.env` from the project root on import. Overrides: `FACET_CACHE_DIR`, `FACET_COLLECTIONS_DIR`, `FACET_PRESETS_DIR`, `FACET_RECIPES_DIR`, `FACET_STUDIO_OUTPUT_DIR` and `TMDB_WATCH_REGION`.
 
 ---
 
@@ -274,7 +330,7 @@ The package loads `.env` from the project root on import. Overrides: `FACET_CACH
 python -m unittest discover -s tests -t . -v
 ```
 
-The 34 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, catalog scanning/URLs, git-tracked filtering, output-path naming and MDBList/TMDb helpers. They do not require network access.
+The 68 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, catalog scanning/URLs, git-tracked filtering, output-path naming, and TMDb/MDBList helpers. They also cover Phase 3: keyword/person/collection/provider sources, watch-region handling, Studio source specs and search, MDBList IMDb resolution, recipe persistence and traversal guards, preview caching and stale-sequence handling, render jobs, file-serving/download headers and path guards, and secret non-leakage. They do not require network access.
 
 ---
 
@@ -322,6 +378,7 @@ The old `prism-wallpapers` repo and its generated URLs were left untouched. For 
 - **Fanart responses are cached** alongside TMDb responses, so repeat renders don't re-hit Fanart for every title.
 - **Config cleanup:** duplicate/dead knobs (`PERSPECTIVE_V`, `PERSPECTIVE_H`, `PRIORITY_ZONE`, duplicate `show_grad`, unused `file_4k` / `file_1080p`) were removed in favour of the single preset schema above.
 - **One renderer:** the four near-duplicate scripts became one layout/render pipeline plus JSON presets; the repeated tile pools and perspective code can no longer drift apart.
+- **Local Studio:** `facet studio` adds a local-only browser workbench over the same renderer, with live previews, all TMDb source types, MDBList import, saved looks and final 1080p/4K renders. API keys never reach the browser.
 
 ---
 
@@ -329,7 +386,7 @@ The old `prism-wallpapers` repo and its generated URLs were left untouched. For 
 
 - [x] **Phase 1 — Core consolidation + fixes:** `facet` package, presets, CLI, bug fixes above, tests.
 - [x] **Phase 2 — Catalog + static gallery:** `catalog.json`, configurable CDN base URL, `site/` gallery with search, filters, lightbox and copyable direct links.
-- [ ] **Phase 3 — Local Studio UI:** `facet studio` (FastAPI + local browser UI) reusing the Python renderer for live perspective/blur/focus tuning and one-click re-render.
+- [x] **Phase 3 — Local Studio UI:** `facet studio` (FastAPI + local browser UI) with live optical tuning, all TMDb source types, MDBList, saved recipes and one-click 1080p/4K renders.
 - [ ] **Phase 4 — Hosted studio (optional):** WebGL preview, hosted CDN offload.
 
 ---

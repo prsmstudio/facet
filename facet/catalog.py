@@ -23,12 +23,24 @@ CATEGORY_TYPE = {
     "providers": "provider",
     "companies": "company",
     "genres": "genre",
-    "curated": "curated",
+    "keywords": "keyword",
+    "collections": "collection",
     "people": "person",
+    "curated": "curated",
     "mdblist": "mdblist",
 }
 
-CATEGORY_ORDER = ["networks", "providers", "companies", "genres", "curated", "people", "mdblist"]
+CATEGORY_ORDER = [
+    "networks",
+    "providers",
+    "companies",
+    "genres",
+    "keywords",
+    "collections",
+    "people",
+    "curated",
+    "mdblist",
+]
 
 CURATED_NAMES = {
     "trending": "Trending",

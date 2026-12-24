@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import requests
@@ -64,27 +65,40 @@ def fetch_mdblist_items(
     raw_items = data if isinstance(data, list) else data.get("movies", []) + data.get("shows", [])
     print(f"  Found {len(raw_items)} items.\n")
 
-    results: list[tuple[str, dict[str, Any]]] = []
-    for entry in raw_items[: count * 2]:
+    def resolve(entry: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
         imdb_id = entry.get("imdb_id") or entry.get("imdb")
         mediatype = entry.get("mediatype", "")
         if not imdb_id:
-            continue
+            return None
         kind = "tv" if mediatype == "show" else "movie"
         try:
-            find = _tmdb(f"/find/{imdb_id}", {"external_source": "imdb_id"})
+            find = _tmdb(
+                f"/find/{imdb_id}",
+                {"external_source": "imdb_id"},
+                verbose=False,
+            )
             hits = find.get("tv_results" if kind == "tv" else "movie_results", [])
             if not hits:
-                continue
+                return None
             tmdb_item = hits[0]
         except Exception:
-            continue
+            return None
         if not (tmdb_item.get("backdrop_path") or tmdb_item.get("poster_path")):
-            continue
+            return None
         if is_blocked(tmdb_item):
-            continue
-        results.append((kind, tmdb_item))
-        if len(results) >= count:
-            break
+            return None
+        return kind, tmdb_item
+
+    candidates = raw_items[: count * 2]
+    results: list[tuple[str, dict[str, Any]]] = []
+    if candidates:
+        # Resolve IMDb -> TMDb lookups concurrently; pool.map keeps list order.
+        with ThreadPoolExecutor(max_workers=min(6, len(candidates)), thread_name_prefix="facet-mdblist") as pool:
+            for resolved in pool.map(resolve, candidates):
+                if resolved is None:
+                    continue
+                results.append(resolved)
+                if len(results) >= count:
+                    break
 
     return label, results

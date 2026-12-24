@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable
 
+from PIL import Image
+
 from .config import RESOLUTIONS, Preset
 from .layout import build_layout
 from .paths import default_collections_dir
@@ -28,6 +30,9 @@ _CATEGORY_SUBFOLDERS = {
     "company": "companies",
     "provider": "providers",
     "genre": "genres",
+    "keyword": "keywords",
+    "collection": "collections",
+    "person": "people",
 }
 
 
@@ -77,6 +82,52 @@ def _spatial_priority_sort(
     rest = imgs[cutoff:]
     rng.shuffle(rest)
     return pri + rest
+
+
+def compose_image(
+    landscape_imgs: list[Any],
+    portrait_imgs: list[dict[str, Any]] | None,
+    preset: Preset,
+    width: int,
+    height: int,
+    scale: float,
+    *,
+    show_gradient: bool = True,
+    accent_override: list[int] | tuple[int, int, int] | None = None,
+) -> Image.Image:
+    """Compose one finished frame from already-loaded artwork.
+
+    Shared by the CLI pipeline, Studio draft previews and final renders so every
+    surface uses the exact same layout, warp, DOF and light treatment.
+    """
+    if preset.layout == "t1":
+        over, ox, oy = build_layout(list(landscape_imgs), None, preset, width, height, scale)
+    else:
+        def as_cards(items: Iterable[Any]) -> list[dict[str, Any]]:
+            cards: list[dict[str, Any]] = []
+            for index, entry in enumerate(items):
+                if isinstance(entry, dict) and "img" in entry:
+                    cards.append(entry)
+                else:
+                    cards.append({"id": f"card-{index}", "img": entry})
+            return cards
+
+        land_src = as_cards(landscape_imgs)
+        port_src = as_cards(portrait_imgs or [])
+        if not port_src:
+            port_src = [dict(card) for card in land_src]
+        if not land_src:
+            land_src = [dict(card) for card in port_src]
+        rng = random.Random(preset.shuffle_seed)
+        # Keep the original order: portraits are shuffled first, then landscapes.
+        port = _spatial_priority_sort(port_src, preset.priority_cutoff, rng)
+        land = _spatial_priority_sort(land_src, preset.priority_cutoff, rng)
+        over, ox, oy = build_layout(land, port or None, preset, width, height, scale)
+
+    warped = perspective_warp(over, ox, oy, width, height, preset)
+    dof = apply_dof(warped, preset, scale=scale)
+    accent = preset.resolved_accent(accent_override)
+    return apply_gradient(dof, accent, show_gradient)
 
 
 def render_preset(
@@ -173,16 +224,7 @@ def render_preset(
         )
         if not landscape_imgs and not portrait_imgs:
             raise SystemExit("  No images downloaded.")
-        if not portrait_imgs:
-            portrait_imgs = landscape_imgs[:]
-        if not landscape_imgs:
-            landscape_imgs = portrait_imgs[:]
 
-        rng = random.Random(preset.shuffle_seed)
-        portrait_imgs = _spatial_priority_sort(portrait_imgs, preset.priority_cutoff, rng)
-        landscape_imgs = _spatial_priority_sort(landscape_imgs, preset.priority_cutoff, rng)
-
-    accent = preset.resolved_accent(accent_override)
     ext = (fmt or preset.image_ext or "jpg").lower().lstrip(".")
     if ext == "jpeg":
         ext = "jpg"
@@ -202,17 +244,16 @@ def render_preset(
         w, h, scale = RESOLUTIONS[res_name]
         label = "4K" if res_name == "4k" else "1080p"
         print(f"Compositing {label} ({w}×{h})…")
-        over, ox, oy = build_layout(
+        final = compose_image(
             landscape_imgs,
             portrait_imgs or None,
             preset,
             w,
             h,
             scale,
+            show_gradient=show_gradient,
+            accent_override=accent_override,
         )
-        warped = perspective_warp(over, ox, oy, w, h, preset)
-        dof = apply_dof(warped, preset, scale=scale)
-        final = apply_gradient(dof, accent, show_gradient)
         path = out_dir / f"{preset.output_stem}_{res_name}.{ext}"
         saved.append(save_image(final, path, quality=preset.jpeg_quality))
 

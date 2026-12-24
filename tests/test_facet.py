@@ -14,8 +14,8 @@ from facet.catalog import build_catalog, write_catalog
 from facet.config import Preset, load_preset
 from facet.filtering import is_blocked
 from facet.layout import _CyclingPool, _UniqueThenCyclePool, build_layout
-from facet.pipeline import output_dir_for, slugify
-from facet.render import apply_gradient, perspective_warp
+from facet.pipeline import compose_image, output_dir_for, slugify
+from facet.render import apply_dof, apply_gradient, perspective_warp
 from facet.scoring import score_title
 from facet.sources.tmdb import normalize_id_type, parse_media_filter
 
@@ -191,6 +191,69 @@ class RenderTests(unittest.TestCase):
         self.assertIs(apply_gradient(img, (255, 0, 0), show_gradient=False), img)
 
 
+class ComposeImageTests(unittest.TestCase):
+    def test_compose_image_matches_stepwise_pipeline(self) -> None:
+        preset = Preset(
+            name="flat",
+            layout="t1",
+            pov_x=0,
+            pov_y=0,
+            tilt_deg=0,
+            offset_x=0,
+            offset_y=0,
+            warp_strength=0,
+            dof_blur_max=0,
+            landscape_w=400,
+        )
+        imgs = [
+            _solid_image((220, 40, 40, 255)),
+            _solid_image((40, 180, 80, 255)),
+            _solid_image((50, 80, 220, 255)),
+        ]
+        width, height, scale = 480, 270, 0.25
+        out = compose_image(imgs, None, preset, width, height, scale, show_gradient=True)
+        over, ox, oy = build_layout(list(imgs), None, preset, width, height, scale)
+        warped = perspective_warp(over, ox, oy, width, height, preset)
+        dof = apply_dof(warped, preset, scale=scale)
+        expected = apply_gradient(dof, preset.resolved_accent(), True)
+        self.assertEqual(out.size, (width, height))
+        self.assertEqual(out.tobytes(), expected.tobytes())
+
+        plain = compose_image(imgs, None, preset, width, height, scale, show_gradient=False)
+        self.assertEqual(plain.tobytes(), dof.tobytes())
+        self.assertNotEqual(plain.tobytes(), out.tobytes())
+
+        red = compose_image(imgs, None, preset, width, height, scale, show_gradient=True, accent_override=(255, 0, 0))
+        blue = compose_image(imgs, None, preset, width, height, scale, show_gradient=True, accent_override=(0, 0, 255))
+        self.assertNotEqual(red.tobytes(), blue.tobytes())
+
+    def test_compose_image_t2_falls_back_when_one_side_is_missing(self) -> None:
+        preset = Preset(
+            name="t2",
+            layout="t2",
+            pov_x=0,
+            pov_y=0,
+            tilt_deg=0,
+            offset_x=0,
+            offset_y=0,
+            warp_strength=0,
+            dof_blur_max=0,
+        )
+        land = [
+            _solid_image((200, 60, 40, 255)),
+            _solid_image((40, 140, 220, 255)),
+        ]
+        ports = [
+            {"id": i + 1, "img": _solid_image((40 + 50 * i, 80, 160, 255), (200, 300))}
+            for i in range(2)
+        ]
+        only_ports = compose_image([], ports, preset, 480, 270, 0.25)
+        only_land = compose_image(land, [], preset, 480, 270, 0.25)
+        for image in (only_ports, only_land):
+            self.assertEqual(image.size, (480, 270))
+            self.assertGreater(_non_background_pixels(image.convert("RGBA")), 1000)
+
+
 class CatalogTests(unittest.TestCase):
     def _make_tree(self, root: Path) -> None:
         files = {
@@ -296,6 +359,27 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(catalog["counts"]["logos"], 1)
             self.assertEqual(catalog["counts"]["cards"], 0)
 
+    def test_build_catalog_indexes_keyword_and_collection_categories(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {
+                "keywords/9715-superhero/backdrops/t1_4k.jpg": b"x",
+                "collections/1241-harry-potter-collection/backdrops/t2_1080p.png": b"x",
+                "people/287-brad-pitt/backdrops/t1_flat_1080p.jpg": b"x",
+            }
+            for rel, payload in files.items():
+                path = root / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(payload)
+            catalog = build_catalog(root, "https://cdn.example.com/collections")
+            by_key = {f"{i['category']}/{i['id']}": i for i in catalog["items"]}
+            self.assertEqual(by_key["keywords/9715-superhero"]["type"], "keyword")
+            self.assertEqual(by_key["keywords/9715-superhero"]["tmdb_id"], 9715)
+            self.assertEqual(by_key["collections/1241-harry-potter-collection"]["type"], "collection")
+            self.assertEqual(by_key["people/287-brad-pitt"]["type"], "person")
+            self.assertEqual(catalog["counts"]["by_category"], {"collections": 1, "keywords": 1, "people": 1})
+            self.assertEqual(catalog["counts"]["backdrops"], 3)
+
     def test_tracked_only_requires_git_worktree(self) -> None:
         if not shutil.which("git"):
             self.skipTest("git is not installed")
@@ -358,6 +442,20 @@ class PipelineHelperTests(unittest.TestCase):
                 output_dir_for(["41077"], "production_company", Path("collections-root")),
                 Path("collections-root") / "companies" / "41077-a24" / "backdrops",
             )
+
+    def test_output_dir_new_categories(self) -> None:
+        base = Path("collections-root")
+        cases = [
+            ("9715", "keyword", "Superhero", "keywords", "9715-superhero"),
+            ("1241", "collection", "Harry Potter Collection", "collections", "1241-harry-potter-collection"),
+            ("287", "person", "Brad Pitt", "people", "287-brad-pitt"),
+        ]
+        for raw_id, id_type, name, folder, leaf in cases:
+            with mock.patch("facet.pipeline.resolve_entity_name", return_value=name):
+                self.assertEqual(
+                    output_dir_for([raw_id], id_type, base),
+                    base / folder / leaf / "backdrops",
+                )
 
 
 if __name__ == "__main__":

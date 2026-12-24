@@ -5,13 +5,16 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import threading
+import time
+import webbrowser
 from pathlib import Path
 from typing import Sequence
 
 from . import __version__
 from .catalog import build_catalog, write_catalog
 from .config import list_presets, load_preset
-from .paths import default_collections_dir, project_root
+from .paths import default_collections_dir, project_root, recipes_dir, studio_output_dir
 from .pipeline import render_preset
 
 # Media currently lives in prism-wallpapers/collections, so asset paths are
@@ -40,7 +43,12 @@ def _build_parser() -> argparse.ArgumentParser:
     # ---- render -----------------------------------------------------------
     r = sub.add_parser("render", help="Render backdrops for one preset")
     r.add_argument("--id", nargs="+", default=None, help="TMDb ID(s); append -movies or -tv to filter")
-    r.add_argument("--type", dest="id_type", default=None, help="network | provider | company | genre | curated")
+    r.add_argument(
+        "--type",
+        dest="id_type",
+        default=None,
+        help="network | provider | company | genre | keyword | collection | person | curated",
+    )
     r.add_argument("--preset", default="t2", help="Preset name in presets/ or path to a JSON preset (default: t2)")
     r.add_argument("--url", default=None, help="MDBList URL or 'username/list-slug'")
     r.add_argument("--sort", default="score.desc", help="MDBList sort, e.g. imdbrating.desc or score.desc")
@@ -68,6 +76,15 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Only index files tracked by git (skips unpublished local renders)",
     )
     c.set_defaults(func=_cmd_catalog)
+
+    # ---- studio -----------------------------------------------------------
+    s = sub.add_parser("studio", help="Launch the local browser Studio for tuning and rendering")
+    s.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1, local only)")
+    s.add_argument("--port", type=int, default=8787, help="Port (default: 8787)")
+    s.add_argument("--no-open", action="store_true", help="Do not open the browser automatically")
+    s.add_argument("--output-dir", default=None, help="Final render folder (default: ./studio-output)")
+    s.add_argument("--recipes-dir", default=None, help="Saved looks folder (default: ./recipes)")
+    s.set_defaults(func=_cmd_studio)
 
     # ---- presets ----------------------------------------------------------
     p = sub.add_parser("presets", help="List available presets or print one as JSON")
@@ -119,6 +136,51 @@ def _cmd_catalog(args: argparse.Namespace) -> int:
     )
     for path in paths:
         print(f"    - {path}  ({path.stat().st_size / 1024:.0f} KB)")
+    return 0
+
+
+def _cmd_studio(args: argparse.Namespace) -> int:
+    try:
+        import uvicorn
+
+        from .studio.app import StudioSettings, create_app
+    except ImportError as exc:
+        raise SystemExit(
+            "  ✗ Studio dependencies are missing. Run `pip install -e .` (or install fastapi and uvicorn)."
+        ) from exc
+
+    if not 1 <= args.port <= 65535:
+        raise SystemExit("  ✗ --port must be between 1 and 65535")
+
+    settings = StudioSettings(
+        recipes_dir=Path(args.recipes_dir) if args.recipes_dir else recipes_dir(),
+        output_dir=Path(args.output_dir) if args.output_dir else studio_output_dir(),
+    )
+    app = create_app(settings)
+    host = args.host
+    display_host = "127.0.0.1" if host in ("0.0.0.0", "::") else host
+    url = f"http://{display_host}:{args.port}/"
+
+    print("  ◈ Facet Studio")
+    print(f"    {url}")
+    print(f"    looks   {settings.recipes_dir}")
+    print(f"    renders {settings.output_dir}")
+    print("    Local process only — API keys stay here. Ctrl+C to stop.\n")
+
+    if not args.no_open:
+        def _open_browser() -> None:
+            time.sleep(0.8)
+            try:
+                webbrowser.open(url)
+            except Exception:
+                pass
+
+        threading.Thread(target=_open_browser, daemon=True).start()
+
+    try:
+        uvicorn.run(app, host=host, port=args.port, log_level="warning")
+    except KeyboardInterrupt:
+        print("\n  Studio stopped.")
     return 0
 
 
