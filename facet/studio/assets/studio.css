@@ -172,19 +172,15 @@ code {
   height: 26px;
   flex: 0 0 auto;
   overflow: visible;
+  display: block;
 }
 
-.mark path {
-  fill: none;
-  stroke: url(#brandGrad);
-  stroke-width: 1.9;
-  stroke-linejoin: round;
-  stroke-linecap: round;
+.mark .mark-grid {
+  fill: #808080;
 }
 
-.mark .mark-facets {
-  stroke-width: 1.05;
-  opacity: 0.72;
+.mark .mark-f {
+  fill: #ff6600;
 }
 
 .grain-fixed {
@@ -250,10 +246,11 @@ code {
 }
 
 .brand-word {
-  font-family: var(--serif);
-  font-size: 25px;
+  font-family: var(--sans);
+  font-size: 23px;
+  font-weight: 800;
   line-height: 1;
-  letter-spacing: 0.005em;
+  letter-spacing: -0.025em;
 }
 
 .brand-tag {
@@ -2509,7 +2506,7 @@ dialog::backdrop {
   }
 
   .brand-word {
-    font-size: 23px;
+    font-size: 21px;
   }
 
   .brand-tag {

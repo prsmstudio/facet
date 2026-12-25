@@ -1527,7 +1527,7 @@
     } else if (mode === "perspective" && flat) {
       p.pov_x = 1;
       p.pov_y = -1;
-      if (Number(p.warp_strength) === 0) p.warp_strength = 0.37;
+      if (Number(p.warp_strength) === 0) p.warp_strength = 1;
     } else {
       return;
     }

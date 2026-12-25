@@ -12,6 +12,92 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from .config import Preset
 
+# At warp_strength == 1 and |pov| == 1 each far corner insets by this share of
+# the frame. Keeping it below 0.5 stops the homography from folding its
+# vanishing line across the output and bounds how much extra wall must render.
+WARP_MAX_INSET = 0.185
+
+
+def _warp_destination(out_w: int, out_h: int, p: Preset) -> list[tuple[float, float]]:
+    """Return the TL, TR, BR, BL destination corners of the perspective frame."""
+    tl_x, tl_y = 0.0, 0.0
+    tr_x, tr_y = float(out_w), 0.0
+    br_x, br_y = float(out_w), float(out_h)
+    bl_x, bl_y = 0.0, float(out_h)
+
+    inset_y = out_h * p.warp_strength * WARP_MAX_INSET
+    inset_x = out_w * p.warp_strength * WARP_MAX_INSET
+    if p.pov_x > 0:
+        tl_y += inset_y * abs(p.pov_x)
+        bl_y -= inset_y * abs(p.pov_x)
+    elif p.pov_x < 0:
+        tr_y += inset_y * abs(p.pov_x)
+        br_y -= inset_y * abs(p.pov_x)
+
+    if p.pov_y > 0:
+        tl_x += inset_x * abs(p.pov_y)
+        tr_x -= inset_x * abs(p.pov_y)
+    elif p.pov_y < 0:
+        bl_x += inset_x * abs(p.pov_y)
+        br_x -= inset_x * abs(p.pov_y)
+
+    return [(tl_x, tl_y), (tr_x, tr_y), (br_x, br_y), (bl_x, bl_y)]
+
+
+def _homography(pairs: list[tuple[tuple[float, float], tuple[float, float]]]) -> np.ndarray | None:
+    """Solve output->input homography coefficients for (input, output) point pairs."""
+    A: list[list[float]] = []
+    b: list[float] = []
+    for (sx, sy), (dx, dy) in pairs:
+        A.append([dx, dy, 1, 0, 0, 0, -sx * dx, -sx * dy])
+        b.append(sx)
+        A.append([0, 0, 0, dx, dy, 1, -sy * dx, -sy * dy])
+        b.append(sy)
+    try:
+        return np.linalg.solve(
+            np.array(A, dtype=np.float64), np.array(b, dtype=np.float64)
+        )
+    except Exception:
+        return None
+
+
+def perspective_margins(out_w: int, out_h: int, p: Preset) -> tuple[int, int, int, int]:
+    """Extra oversized-canvas margins (left, right, top, bottom) needed for perspective.
+
+    The homography maps the viewport rectangle onto an inset keystone, so the
+    output corners sample source pixels outside the plain viewport rectangle.
+    Layout uses these margins to keep tiling posters into that area, up to the
+    vanishing point, instead of exposing the backdrop in the corners.
+    """
+    if p.pov_x == 0.0 and p.pov_y == 0.0:
+        return 0, 0, 0, 0
+    dst = _warp_destination(out_w, out_h, p)
+    frame = [
+        (0.0, 0.0),
+        (float(out_w), 0.0),
+        (float(out_w), float(out_h)),
+        (0.0, float(out_h)),
+    ]
+    # Inverse mapping: output coordinate -> viewport source coordinate.
+    coeffs = _homography(list(zip(frame, dst)))
+    if coeffs is None:
+        return 0, 0, 0, 0
+
+    xs: list[float] = []
+    ys: list[float] = []
+    for x, y in frame:
+        den = coeffs[6] * x + coeffs[7] * y + 1.0
+        if abs(den) < 1e-9:
+            return 0, 0, 0, 0
+        xs.append((coeffs[0] * x + coeffs[1] * y + coeffs[2]) / den)
+        ys.append((coeffs[3] * x + coeffs[4] * y + coeffs[5]) / den)
+
+    left = max(0, math.ceil(-min(xs))) + 1
+    right = max(0, math.ceil(max(xs) - out_w)) + 1
+    top = max(0, math.ceil(-min(ys))) + 1
+    bottom = max(0, math.ceil(max(ys) - out_h)) + 1
+    return left, right, top, bottom
+
 
 def perspective_warp(
     oversized: Image.Image,
@@ -43,54 +129,17 @@ def perspective_warp(
             (shifted_ox, shifted_oy, shifted_ox + out_w, shifted_oy + out_h)
         )
 
-    tl_x, tl_y = 0.0, 0.0
-    tr_x, tr_y = float(out_w), 0.0
-    br_x, br_y = float(out_w), float(out_h)
-    bl_x, bl_y = 0.0, float(out_h)
-
-    if p.pov_x > 0:
-        inset_y = (out_h * p.warp_strength * abs(p.pov_x)) / 2
-        tl_y += inset_y
-        bl_y -= inset_y
-    elif p.pov_x < 0:
-        inset_y = (out_h * p.warp_strength * abs(p.pov_x)) / 2
-        tr_y += inset_y
-        br_y -= inset_y
-
-    if p.pov_y > 0:
-        inset_x = (out_w * p.warp_strength * abs(p.pov_y)) / 2
-        tl_x += inset_x
-        tr_x -= inset_x
-    elif p.pov_y < 0:
-        inset_x = (out_w * p.warp_strength * abs(p.pov_y)) / 2
-        bl_x += inset_x
-        br_x -= inset_x
-
     src = [
         (ox, oy),
         (ox + out_w, oy),
         (ox + out_w, oy + out_h),
         (ox, oy + out_h),
     ]
-    dst = [
-        (tl_x, tl_y),
-        (tr_x, tr_y),
-        (br_x, br_y),
-        (bl_x, bl_y),
-    ]
-
-    A: list[list[float]] = []
-    b: list[float] = []
-    for (sx, sy), (dx, dy) in zip(src, dst):
-        A.append([dx, dy, 1, 0, 0, 0, -sx * dx, -sx * dy])
-        b.append(sx)
-        A.append([0, 0, 0, dx, dy, 1, -sy * dx, -sy * dy])
-        b.append(sy)
-
+    dst = _warp_destination(out_w, out_h, p)
+    coeffs = _homography(list(zip(src, dst)))
+    if coeffs is None:
+        return oversized.crop((ox, oy, ox + out_w, oy + out_h))
     try:
-        coeffs = np.linalg.solve(
-            np.array(A, dtype=np.float64), np.array(b, dtype=np.float64)
-        )
         return oversized.transform(
             (out_w, out_h), Image.PERSPECTIVE, tuple(coeffs), resample=Image.BICUBIC
         )

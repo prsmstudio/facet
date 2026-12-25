@@ -52,7 +52,7 @@ class PresetModel(BaseModel):
     offset_y: float = Field(default=0.0, ge=-1200.0, le=1200.0)
     pov_x: float = Field(default=1.0, ge=-1.0, le=1.0)
     pov_y: float = Field(default=-1.0, ge=-1.0, le=1.0)
-    warp_strength: float = Field(default=0.37, ge=0.0, le=1.0)
+    warp_strength: float = Field(default=1.0, ge=0.0, le=1.0)
 
     # Focal cluster
     focus_x: float = Field(default=0.75, ge=0.0, le=1.0)

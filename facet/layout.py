@@ -4,14 +4,58 @@ from __future__ import annotations
 
 import math
 import random
+from collections import OrderedDict
 from typing import Any
 
 from PIL import Image
 
 from .config import Preset
+from .render import perspective_margins
 from .tiles import make_tile
 
 BACKGROUND = (10, 12, 16, 255)
+
+
+class _TileCache:
+    """Cache resized, rounded tiles within one layout pass.
+
+    A perspective wall repeats the same artwork across many tiles at identical
+    sizes; caching the expensive crop/resize/round step keeps deep perspective
+    previews fast without changing a single pixel.
+    """
+
+    def __init__(self, max_pixels: int = 24_000_000) -> None:
+        self._max_pixels = max_pixels
+        self._pixels = 0
+        self._items: OrderedDict[tuple[int, int, int, int], tuple[Image.Image, Image.Image]] = OrderedDict()
+
+    def get(
+        self,
+        img: Image.Image,
+        tw: int,
+        th: int,
+        radius: int,
+        ref_width: int,
+        opacity: float,
+    ) -> Image.Image:
+        r = max(2, int(radius * tw / max(ref_width, 1)))
+        key = (id(img), tw, th, r)
+        entry = self._items.get(key)
+        if entry is None:
+            tile = make_tile(img, tw, th, radius, ref_width, 1.0)
+            self._items[key] = (img, tile)
+            self._pixels += tw * th
+            while self._pixels > self._max_pixels and len(self._items) > 1:
+                _, (_, old) = self._items.popitem(last=False)
+                self._pixels -= old.size[0] * old.size[1]
+        else:
+            self._items.move_to_end(key)
+            tile = entry[1]
+        if opacity >= 1.0:
+            return tile
+        rc, gc, bc, ac = tile.split()
+        ac = ac.point(lambda v: int(v * opacity))
+        return Image.merge("RGBA", (rc, gc, bc, ac))
 
 
 class _CyclingPool:
@@ -78,14 +122,19 @@ def _build_t1(
     lh = int(round(lw * 9 / 16))
     gap = int(p.gap * scale)
 
-    bleed_x = (lw + gap) * 3
-    bleed_y = lh * 2 + gap * 4
+    base_x = (lw + gap) * 3
+    base_y = lh * 2 + gap * 4
+    margin_l, margin_r, margin_t, margin_b = perspective_margins(canvas_w, canvas_h, p)
+    bleed_left = base_x + margin_l
+    bleed_right = base_x + margin_r
+    bleed_top = base_y + margin_t
+    bleed_bottom = base_y + margin_b
     stagger_x = (lw + gap) // 2
     stagger_y = (lh + gap) // 2
 
-    over_w = canvas_w + bleed_x * 2
-    over_h = canvas_h + bleed_y * 2
-    ox, oy = bleed_x, bleed_y
+    over_w = canvas_w + bleed_left + bleed_right
+    over_h = canvas_h + bleed_top + bleed_bottom
+    ox, oy = bleed_left, bleed_top
     canvas = Image.new("RGBA", (over_w, over_h), BACKGROUND)
 
     if not landscape_imgs:
@@ -99,11 +148,11 @@ def _build_t1(
 
     if p.stagger_axis == "row":
         # Rows aligned horizontally, alternate rows shifted.
-        y = -bleed_y + oy
+        y = -bleed_top + oy
         row_idx = 0
         while y < over_h:
             row_shift = stagger_x if (row_idx % 2 == 1) else 0
-            x = -bleed_x + row_shift + ox
+            x = -bleed_left + row_shift + ox
             while x < over_w:
                 screen_x = x - ox + lw * 0.5
                 screen_y = y - oy + lh * 0.5
@@ -127,9 +176,9 @@ def _build_t1(
     else:
         # Columns aligned vertically, alternate columns shifted.
         columns: list[dict[str, Any]] = []
-        x = -bleed_x
+        x = -bleed_left
         col_idx = 0
-        while x < canvas_w + bleed_x:
+        while x < canvas_w + bleed_right:
             columns.append({"x": x, "w": lw, "stagger": col_idx % 2 == 1})
             x += lw + gap
             col_idx += 1
@@ -138,7 +187,7 @@ def _build_t1(
             col_x = col["x"] + ox
             col_w = col["w"]
             shift = stagger_y if col["stagger"] else 0
-            y = -bleed_y + shift + oy
+            y = -bleed_top + shift + oy
             while y < over_h:
                 th = max(4, int(col_w * 9 / 16))
                 screen_x = col_x - ox + col_w * 0.5
@@ -172,13 +221,16 @@ def _build_t1(
 
     pri_pool = _CyclingPool(pri_landscapes, repeat_pri)
     rest_pool = _CyclingPool(rest_landscapes, repeat_rest)
+    tile_cache = _TileCache()
 
     for t in tiles:
         pool = pri_pool if t["is_focal"] else rest_pool
         src = pool.pick()
         if src is None:
             continue
-        tile = make_tile(src, t["w"], t["h"], p.card_radius, p.landscape_w, t["opacity"])
+        tile = tile_cache.get(
+            src, t["w"], t["h"], p.card_radius, p.landscape_w, t["opacity"]
+        )
         canvas.paste(tile, (int(t["x"]), int(t["y"])), tile)
 
     return canvas, ox, oy
@@ -200,15 +252,20 @@ def _build_t2(
 
     rng = random.Random(p.shuffle_seed)
 
-    bleed_x = (lw + gap) * 3
-    bleed_y = max(ph, lh) * 2 + gap * 4
+    base_x = (lw + gap) * 3
+    base_y = max(ph, lh) * 2 + gap * 4
+    margin_l, margin_r, margin_t, margin_b = perspective_margins(canvas_w, canvas_h, p)
+    bleed_left = base_x + margin_l
+    bleed_right = base_x + margin_r
+    bleed_top = base_y + margin_t
+    bleed_bottom = base_y + margin_b
 
     columns: list[dict[str, Any]] = []
-    x = -bleed_x
+    x = -bleed_left
     pi = 0
     center_x = canvas_w / 2
     pattern = p.col_pattern or ["L"]
-    while x < canvas_w + bleed_x:
+    while x < canvas_w + bleed_right:
         ct = pattern[pi % len(pattern)]
         base_w = lw if ct == "L" else pw
 
@@ -224,9 +281,9 @@ def _build_t2(
         x += cw + gap
         pi += 1
 
-    over_w = canvas_w + bleed_x * 2
-    over_h = canvas_h + bleed_y * 2
-    ox, oy = bleed_x, bleed_y
+    over_w = canvas_w + bleed_left + bleed_right
+    over_h = canvas_h + bleed_top + bleed_bottom
+    ox, oy = bleed_left, bleed_top
     canvas = Image.new("RGBA", (over_w, over_h), BACKGROUND)
 
     if not portrait_imgs or not landscape_imgs:
@@ -252,7 +309,7 @@ def _build_t2(
         opacity = p.fade_left + (p.fade_right - p.fade_left) * depth
 
         stagger_y = int(ph * p.col_stagger) if col_i % 2 == 1 else 0
-        y = -bleed_y + stagger_y + oy
+        y = -bleed_top + stagger_y + oy
 
         while y < over_h:
             flip = rng.random() < p.random_aspect_chance
@@ -294,6 +351,7 @@ def _build_t2(
         rest_landscapes, placed_ids, rest_landscapes or pri_landscapes
     )
 
+    tile_cache = _TileCache()
     for t in tiles:
         if t["type"] == "L":
             pool = pri_land_pool if t["is_focal"] else rest_land_pool
@@ -303,7 +361,7 @@ def _build_t2(
         src = pool.pick()
         if src is None:
             continue
-        tile = make_tile(
+        tile = tile_cache.get(
             src["img"], t["w"], t["h"], p.card_radius, p.landscape_w, t["opacity"]
         )
         canvas.paste(tile, (int(t["x"]), int(t["y"])), tile)

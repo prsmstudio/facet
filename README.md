@@ -129,7 +129,7 @@ Tune perspective and blur by editing a JSON preset (or copying it first):
   "tilt_deg": -10,
   "pov_x": 1.0,
   "pov_y": -1.0,
-  "warp_strength": 0.37,
+  "warp_strength": 1.0,
   "offset_x": 170,
   "offset_y": -80,
   "dof_blur_max": 10.0,
@@ -144,7 +144,7 @@ Tune perspective and blur by editing a JSON preset (or copying it first):
 }
 ```
 
-- **Perspective mode** is active when `pov_x` or `pov_y` is non-zero (`-1…1`). `warp_strength` controls how much the far edge narrows.
+- **Perspective mode** is active when `pov_x` or `pov_y` is non-zero (`-1…1`). `warp_strength` is a normalized `0–1` keystone strength: `1.0` is the full perspective look (an 18.5% corner inset at `|pov| = 1`). Facet automatically tiles extra posters around the frame so deep perspective stays filled all the way to the vanishing point instead of exposing black corners.
 - **Flat mode** is active when `pov_x == 0` and `pov_y == 0`. Then `tilt_deg` rotates the frame and `offset_x` / `offset_y` pan in 1080p pixels (scaled ×2 for 4K). The flat presets set all of these to `0` for a level grid.
 - **Depth of field**: `dof_blur_max` is the blur radius in pixels at 1080p (doubled for 4K); `dof_focus_x/y` is the sharp point in normalized canvas coordinates; `dof_falloff` controls how quickly blur ramps up. Set `dof_blur_max` to `0` to disable.
 - **Focal cluster**: the best-scored titles are placed where `focus_x`, `focus_y`, `focus_radius` point (`focus_radius` is normalized to canvas width). `priority_cutoff` is the share of top titles reserved for focal tiles.
@@ -330,7 +330,7 @@ The package loads `.env` from the project root on import. Overrides: `FACET_CACH
 python -m unittest discover -s tests -t . -v
 ```
 
-The 68 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, catalog scanning/URLs, git-tracked filtering, output-path naming, and TMDb/MDBList helpers. They also cover Phase 3: keyword/person/collection/provider sources, watch-region handling, Studio source specs and search, MDBList IMDb resolution, recipe persistence and traversal guards, preview caching and stale-sequence handling, render jobs, file-serving/download headers and path guards, and secret non-leakage. They do not require network access.
+The 71 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, perspective preimage margins and corner fill, tile-cache parity, catalog scanning/URLs, git-tracked filtering, output-path naming, and TMDb/MDBList helpers. They also cover Phase 3: keyword/person/collection/provider sources (including person combined credits), watch-region handling, Studio source specs and search, MDBList IMDb resolution, recipe persistence and traversal guards, preview caching and stale-sequence handling, render jobs, file-serving/download headers and path guards, and secret non-leakage. They do not require network access.
 
 ---
 
@@ -353,7 +353,7 @@ The 68 tests cover presets, safety filtering, scoring, layout repeat-fill regres
 | `tilt_deg` | `-10` | Flat-mode rotation (`0` in flat presets) |
 | `offset_x`, `offset_y` | `170`, `-80` | Flat-mode pan in 1080p pixels |
 | `pov_x`, `pov_y` | `1.0`, `-1.0` | Perspective POV, `-1…1`; `0,0` enables flat mode |
-| `warp_strength` | `0.37` | Perspective distortion strength |
+| `warp_strength` | `1.0` | Perspective keystone strength, `0–1` (`1` = full look; extra posters fill to the vanishing point) |
 | `focus_x`, `focus_y`, `focus_radius` | `0.7`, `0.2`, `0.35` | Focal cluster |
 | `dof_blur_max` | `10.0` | Max DOF blur radius at 1080p; `0` disables |
 | `dof_focus_x`, `dof_focus_y` | `0.75`, `0.25` | Sharp point for DOF |
@@ -379,6 +379,9 @@ The old `prism-wallpapers` repo and its generated URLs were left untouched. For 
 - **Config cleanup:** duplicate/dead knobs (`PERSPECTIVE_V`, `PERSPECTIVE_H`, `PRIORITY_ZONE`, duplicate `show_grad`, unused `file_4k` / `file_1080p`) were removed in favour of the single preset schema above.
 - **One renderer:** the four near-duplicate scripts became one layout/render pipeline plus JSON presets; the repeated tile pools and perspective code can no longer drift apart.
 - **Local Studio:** `facet studio` adds a local-only browser workbench over the same renderer, with live previews, all TMDb source types, MDBList import, saved looks and final 1080p/4K renders. API keys never reach the browser.
+- **Person sources read combined credits:** TMDb `/discover` ignores `with_people` for TV, which could surface unrelated popular shows. Person sources now read `/person/{id}/combined_credits` (cast and crew), filtered to films, series or both.
+- **Perspective fills to the vanishing point:** `warp_strength` is normalized so `1.0` is the full keystone, and the layout renders as many extra posters as the perspective preimage needs, so strong perspective no longer runs into black corners or folds.
+- **Brand refresh:** the new orange `F` over a guide-grid mark and a bold sans wordmark replace the old outlined mark and serif wordmark across the Studio, site and favicons.
 
 ---
 

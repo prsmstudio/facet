@@ -55,7 +55,7 @@ class Preset:
     offset_y: float = 0.0
     pov_x: float = 0.0  # -1..1; 0,0 switches to flat/tilt mode
     pov_y: float = 0.0
-    warp_strength: float = 0.37
+    warp_strength: float = 1.0  # 0..1; 1 = full keystone (18.5% corner inset at |pov|=1)
 
     # Focal cluster — best titles cluster around this normalized point
     focus_x: float = 0.7

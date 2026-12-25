@@ -21,7 +21,7 @@
   "offset_y": 100,
   "pov_x": 1.0,
   "pov_y": -1.0,
-  "warp_strength": 0.37,
+  "warp_strength": 1.0,
   "focus_x": 0.75,
   "focus_y": 0.25,
   "focus_radius": 0.3,

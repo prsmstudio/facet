@@ -44,7 +44,7 @@ def _item(item_id: int, popularity: float, **extra: object) -> dict[str, object]
 
 
 class TmdbSourceTests(unittest.TestCase):
-    def test_keyword_and_person_use_discover_endpoints(self) -> None:
+    def test_keyword_uses_discover_and_person_uses_combined_credits(self) -> None:
         calls: list[tuple[str, dict[str, object]]] = []
         movie_pages = {
             1: [_item(1, 50), _item(2, 90), _item(3, 30, adult=True), _item(4, 25, backdrop_path=None, poster_path=None)],
@@ -55,6 +55,19 @@ class TmdbSourceTests(unittest.TestCase):
                 {**_item(10, 60), "name": "Show 10", "first_air_date": "2020-01-01"},
                 {**_item(11, 80), "name": "Show 11", "first_air_date": "2021-01-01"},
             ]
+        }
+        credits = {
+            "cast": [
+                {**_item(101, 40), "media_type": "movie", "title": "Cast Film"},
+                {**_item(10, 60), "media_type": "tv", "name": "Show 10"},
+                {**_item(102, 200, backdrop_path=None, poster_path=None), "media_type": "movie"},
+                {"id": 103, "media_type": "person", "name": "Self"},
+            ],
+            "crew": [
+                {**_item(104, 80), "media_type": "movie", "title": "Crew Film"},
+                {**_item(105, 10), "media_type": "movie", "title": "Crew Low"},
+                {**_item(10, 60), "media_type": "tv", "name": "Show 10"},
+            ],
         }
 
         def fake_tmdb(endpoint: str, params: dict[str, object] | None = None, *, verbose: bool = True) -> dict[str, object]:
@@ -67,6 +80,8 @@ class TmdbSourceTests(unittest.TestCase):
                 return {"results": movie_pages.get(page, [])}
             if endpoint == "/discover/tv":
                 return {"results": tv_pages.get(page, [])}
+            if endpoint == "/person/287/combined_credits":
+                return credits
             return {}
 
         with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
@@ -81,17 +96,25 @@ class TmdbSourceTests(unittest.TestCase):
 
         calls.clear()
         with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
+            all_media = fetch_titles("287", "person", 8, verbose=False)
+        self.assertEqual(
+            [(kind, item["id"]) for kind, item in all_media],
+            [("movie", 104), ("movie", 101), ("movie", 105), ("tv", 10)],
+        )
+        self.assertEqual({endpoint for endpoint, _ in calls}, {"/person/287/combined_credits"})
+
+        calls.clear()
+        with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
             movies_only = fetch_titles("287-movies", "person", 4, verbose=False)
         self.assertEqual([kind for kind, _ in movies_only], ["movie", "movie", "movie"])
-        self.assertEqual([item["id"] for _, item in movies_only], [2, 5, 1])
-        self.assertEqual({endpoint for endpoint, _ in calls}, {"/discover/movie"})
-        self.assertTrue(all(p["with_people"] == "287" for _, p in calls))
+        self.assertEqual([item["id"] for _, item in movies_only], [104, 101, 105])
+        self.assertEqual({endpoint for endpoint, _ in calls}, {"/person/287/combined_credits"})
 
         calls.clear()
         with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
             tv_only = fetch_titles("287-tv", "person", 4, verbose=False)
-        self.assertEqual({endpoint for endpoint, _ in calls}, {"/discover/tv"})
-        self.assertTrue(all(kind == "tv" for kind, _ in tv_only))
+        self.assertEqual([(kind, item["id"]) for kind, item in tv_only], [("tv", 10)])
+        self.assertEqual({endpoint for endpoint, _ in calls}, {"/person/287/combined_credits"})
 
     def test_collection_is_films_only_and_sorted(self) -> None:
         collection_calls: list[tuple[str, dict[str, object]]] = []

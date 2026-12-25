@@ -15,7 +15,13 @@ from facet.config import Preset, load_preset
 from facet.filtering import is_blocked
 from facet.layout import _CyclingPool, _UniqueThenCyclePool, build_layout
 from facet.pipeline import compose_image, output_dir_for, slugify
-from facet.render import apply_dof, apply_gradient, perspective_warp
+from facet.render import (
+    WARP_MAX_INSET,
+    apply_dof,
+    apply_gradient,
+    perspective_margins,
+    perspective_warp,
+)
 from facet.scoring import score_title
 from facet.sources.tmdb import normalize_id_type, parse_media_filter
 
@@ -56,7 +62,7 @@ class PresetTests(unittest.TestCase):
             self.assertEqual(preset.pov_x, 1.0)
             self.assertEqual(preset.pov_y, -1.0)
             self.assertEqual(preset.tilt_deg, -10)
-            self.assertEqual(preset.warp_strength, 0.37)
+            self.assertEqual(preset.warp_strength, 1.0)
 
     def test_unknown_field_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
@@ -185,6 +191,58 @@ class RenderTests(unittest.TestCase):
         preset = Preset(name="t", layout="t2", pov_x=1.0, pov_y=-1.0, tilt_deg=-10)
         out = perspective_warp(img, 100, 50, 960, 540, preset)
         self.assertEqual(out.size, (960, 540))
+
+    def test_perspective_margins_cover_the_preimage_and_flat_has_none(self) -> None:
+        flat = Preset(name="flat", pov_x=0, pov_y=0)
+        self.assertEqual(perspective_margins(1920, 1080, flat), (0, 0, 0, 0))
+        tilted = Preset(name="t", pov_x=1.0, pov_y=-1.0, warp_strength=1.0)
+        left, right, top, bottom = perspective_margins(1920, 1080, tilted)
+        self.assertGreater(left, right)
+        self.assertGreater(bottom, top)
+        self.assertGreater(top, 0)
+        self.assertGreater(left, 0.8 * 1920)
+        self.assertLess(WARP_MAX_INSET, 0.5)
+
+    def test_full_perspective_keystone_fills_every_corner(self) -> None:
+        tiles = [
+            _solid_image((40 + i * 17, 120 + i * 9, 200 - i * 11, 255))
+            for i in range(6)
+        ]
+        cards = [{"id": i, "img": img} for i, img in enumerate(tiles)]
+        for layout in ("t1", "t2"):
+            preset = Preset(
+                name=f"fill-{layout}",
+                layout=layout,
+                pov_x=1.0,
+                pov_y=-1.0,
+                warp_strength=1.0,
+                dof_blur_max=0,
+            )
+            out = compose_image(
+                tiles,
+                cards if layout == "t2" else None,
+                preset,
+                640,
+                360,
+                640 / 1920,
+                show_gradient=False,
+            )
+            rgb = out.convert("RGB")
+            for corner in ((0, 0), (639, 0), (639, 359), (0, 359)):
+                r, g, b = rgb.getpixel(corner)
+                self.assertNotEqual((r, g, b), (0, 0, 0), (layout, corner))
+                self.assertNotEqual((r, g, b), (10, 12, 16), (layout, corner))
+
+    def test_tile_cache_matches_direct_tile_rendering(self) -> None:
+        from facet.layout import _TileCache
+        from facet.tiles import make_tile
+
+        img = _solid_image((180, 60, 90, 255), (400, 225))
+        cache = _TileCache()
+        for opacity in (1.0, 0.999, 0.5, 0.0):
+            direct = make_tile(img, 120, 90, 8, 400, opacity)
+            cached = cache.get(img, 120, 90, 8, 400, opacity)
+            self.assertEqual(direct.tobytes(), cached.tobytes())
 
     def test_gradient_overlay_can_be_disabled(self) -> None:
         img = Image.new("RGBA", (64, 36), (100, 100, 100, 255))

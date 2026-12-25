@@ -117,19 +117,15 @@ a {
   height: 28px;
   flex: 0 0 auto;
   overflow: visible;
+  display: block;
 }
 
-.mark path {
-  fill: none;
-  stroke: url(#brandGrad);
-  stroke-width: 1.9;
-  stroke-linejoin: round;
-  stroke-linecap: round;
+.mark .mark-grid {
+  fill: #808080;
 }
 
-.mark .mark-facets {
-  stroke-width: 1.05;
-  opacity: 0.72;
+.mark .mark-f {
+  fill: #ff6600;
 }
 
 .mark-lg {
@@ -208,11 +204,11 @@ a {
 }
 
 .brand-name {
-  font-family: var(--serif);
-  font-size: 29px;
+  font-family: var(--sans);
+  font-size: 26px;
+  font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.01em;
-  padding-bottom: 3px;
+  letter-spacing: -0.03em;
 }
 
 .brand-studio {
@@ -1500,9 +1496,11 @@ a {
 
 .footer-name {
   margin: 0;
-  font-family: var(--serif);
-  font-size: 34px;
+  font-family: var(--sans);
+  font-size: 31px;
+  font-weight: 800;
   line-height: 1;
+  letter-spacing: -0.03em;
 }
 
 .footer-studio {
@@ -2276,7 +2274,7 @@ dialog.lightbox::backdrop {
   }
 
   .brand-name {
-    font-size: 26px;
+    font-size: 23px;
   }
 
   .hero-actions .btn {

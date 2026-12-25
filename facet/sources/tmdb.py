@@ -225,9 +225,25 @@ def fetch_titles(
         tv = [] if only_movies else _pull_tv({"with_keywords": clean_id}, count, verbose=verbose)
         combined = movies + tv
     elif id_type == "person":
-        movies = [] if only_tv else _pull_movies({"with_people": clean_id}, count, verbose=verbose)
-        tv = [] if only_movies else _pull_tv({"with_people": clean_id}, count, verbose=verbose)
-        combined = movies + tv
+        # /discover ignores with_people on TMDb, so read the person's actual
+        # combined credits (cast + crew) and filter to the requested media.
+        credits = _tmdb(
+            f"/person/{clean_id}/combined_credits",
+            {"language": "en-US"},
+            verbose=verbose,
+        )
+        rows: list[tuple[str, dict[str, Any]]] = []
+        for bucket in ("cast", "crew"):
+            for item in credits.get(bucket) or []:
+                kind = str(item.get("media_type") or "").lower()
+                if kind not in ("movie", "tv") or not item.get("id"):
+                    continue
+                if only_movies and kind != "movie":
+                    continue
+                if only_tv and kind != "tv":
+                    continue
+                rows.append((kind, item))
+        combined = rows
     elif id_type == "collection":
         if only_tv:
             combined = []
@@ -250,9 +266,21 @@ def fetch_titles(
         and (item.get("backdrop_path") or item.get("poster_path"))
         and item.get("id")
     ]
-    combined_sorted = sorted(
-        combined, key=lambda kt: float(kt[1].get("popularity", 0) or 0), reverse=True
-    )
+    if id_type == "person":
+        # Films lead a person's mixed wall; series fill in after (or when the
+        # series filter is chosen). Guest spots on popular talk shows would
+        # otherwise crowd out the films people actually recognise.
+        combined_sorted = sorted(
+            combined,
+            key=lambda kt: (
+                0 if kt[0] == "movie" else 1,
+                -float(kt[1].get("popularity", 0) or 0),
+            ),
+        )
+    else:
+        combined_sorted = sorted(
+            combined, key=lambda kt: float(kt[1].get("popularity", 0) or 0), reverse=True
+        )
     seen: set[tuple[Any, Any]] = set()
     items: list[tuple[str, dict[str, Any]]] = []
     for kind, item in combined_sorted:
