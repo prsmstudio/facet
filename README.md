@@ -118,9 +118,9 @@ Every render is driven by a `Preset` (see [`facet/config.py`](facet/config.py));
 | Preset | Layout | Output stem | Camera | Score |
 | --- | --- | --- | --- | --- |
 | `t1` | T1 — landscape grid | `t1` | perspective, tilt −10° | `recency_bonus` |
-| `t1_flat` | T1 — landscape grid | `t1_flat` | **truly flat** (no warp, tilt or pan) | `recency_bonus` |
+| `t1_flat` | T1 — landscape grid | `t1_flat` | flat tilt −10° + pan (no perspective warp) | `recency_bonus` |
 | `t2` | T2 — mixed portrait/landscape columns | `t2` | perspective, tilt −10° | `sqrt_age` |
-| `t2_flat` | T2 — mixed columns | `t2_flat` | **truly flat** | `sqrt_age` |
+| `t2_flat` | T2 — mixed columns | `t2_flat` | flat tilt −10° + pan (no perspective warp) | `sqrt_age` |
 
 Tune perspective and blur by editing a JSON preset (or copying it first):
 
@@ -145,7 +145,7 @@ Tune perspective and blur by editing a JSON preset (or copying it first):
 ```
 
 - **Perspective mode** is active when `pov_x` or `pov_y` is non-zero (`-1…1`). `warp_strength` is a normalized `0–1` keystone strength: `1.0` is the full perspective look (an 18.5% corner inset at `|pov| = 1`). Facet automatically tiles extra posters around the frame so deep perspective stays filled all the way to the vanishing point instead of exposing black corners.
-- **Flat mode** is active when `pov_x == 0` and `pov_y == 0`. Then `tilt_deg` rotates the frame and `offset_x` / `offset_y` pan in 1080p pixels (scaled ×2 for 4K). The flat presets set all of these to `0` for a level grid.
+- **Flat mode** is active when `pov_x == 0` and `pov_y == 0`. Then `tilt_deg` rotates the frame and `offset_x` / `offset_y` pan in 1080p pixels (scaled ×2 for 4K). The flat presets keep the legacy flat treatment: `tilt_deg: -10` with offsets `170/-80` (`t1_flat`) and `335/100` (`t2_flat`), while perspective is disabled (`warp_strength: 0`). Set tilt and offsets to `0` for a level grid.
 - **Depth of field**: `dof_blur_max` is the blur radius in pixels at 1080p (doubled for 4K); `dof_focus_x/y` is the sharp point in normalized canvas coordinates; `dof_falloff` controls how quickly blur ramps up. Set `dof_blur_max` to `0` to disable.
 - **Focal cluster**: the best-scored titles are placed where `focus_x`, `focus_y`, `focus_radius` point (`focus_radius` is normalized to canvas width). `priority_cutoff` is the share of top titles reserved for focal tiles.
 - **T2 columns**: `col_pattern` alternates `"L"` (landscape) and `"P"` (portrait); `random_aspect_chance` flips a tile's format; `col_stagger` shifts odd columns down; `shuffle_seed` keeps layouts reproducible.
@@ -388,8 +388,8 @@ The 109 tests cover presets, safety filtering, scoring, layout repeat-fill regre
 | `random_aspect_chance` | `0.35` | T2 chance to flip a tile format |
 | `shuffle_seed` | `42` | Deterministic shuffle / layout seed |
 | `fade_left`, `fade_right` | `0.3`, `1.0` | Tile opacity ramp from left to right |
-| `tilt_deg` | `-10` | Flat-mode rotation (`0` in flat presets) |
-| `offset_x`, `offset_y` | `170`, `-80` | Flat-mode pan in 1080p pixels |
+| `tilt_deg` | `-10` | Flat-mode rotation (`-10` in flat presets) |
+| `offset_x`, `offset_y` | `170`, `-80` | Flat-mode pan in 1080p pixels (`t1_flat`: `170/-80`, `t2_flat`: `335/100`) |
 | `pov_x`, `pov_y` | `1.0`, `-1.0` | Perspective POV, `-1…1`; `0,0` enables flat mode |
 | `warp_strength` | `1.0` | Perspective keystone strength, `0–1` (`1` = full look; extra posters fill to the vanishing point) |
 | `focus_x`, `focus_y`, `focus_radius` | `0.7`, `0.2`, `0.35` | Focal cluster |
@@ -412,7 +412,7 @@ The old `prism-wallpapers` repo and its generated URLs were left untouched. For 
 - **Adult / low-engagement filter is wired in.** `is_blocked()` now runs on every TMDb discovery page, curated list and MDBList item (it was defined but never called before).
 - **Provider and genre lookups** compare integer IDs correctly; previously `provider_id` / genre `id` (ints) were compared to string CLI args and always fell through to `unknown`.
 - **`--output` is respected** for all modes; curated/MDBList folder naming uses resolved IDs/labels instead of raw argument strings.
-- **Flat presets are truly flat.** `POV_X/Y = 0` previously still applied `TILT_DEG = -10` and `OFFSET_X/Y`. `t1_flat` and `t2_flat` now set tilt, offsets and warp to zero. If you want the old tilted look, set `tilt_deg: -10` and the offsets back in a copy of the preset.
+- **Flat presets keep the legacy tilt and pan.** `t1_flat` and `t2_flat` disable perspective (`pov_x/y = 0`, `warp_strength = 0`) but retain the original flat look (`tilt_deg: -10`, offsets `170/-80` for T1 and `335/100` for T2) instead of rendering a level grid.
 - **Fanart responses are cached** alongside TMDb responses, so repeat renders don't re-hit Fanart for every title.
 - **Config cleanup:** duplicate/dead knobs (`PERSPECTIVE_V`, `PERSPECTIVE_H`, `PRIORITY_ZONE`, duplicate `show_grad`, unused `file_4k` / `file_1080p`) were removed in favour of the single preset schema above.
 - **One renderer:** the four near-duplicate scripts became one layout/render pipeline plus JSON presets; the repeated tile pools and perspective code can no longer drift apart.

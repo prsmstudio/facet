@@ -46,12 +46,13 @@ class PresetTests(unittest.TestCase):
             self.assertEqual(preset.output_stem, name)
             self.assertEqual(preset.image_ext, "jpg")
 
-    def test_flat_presets_are_truly_flat(self) -> None:
-        for name in ("t1_flat", "t2_flat"):
+    def test_flat_presets_keep_legacy_tilt_and_pan_without_perspective(self) -> None:
+        offsets = {"t1_flat": (170, -80), "t2_flat": (335, 100)}
+        for name, (offset_x, offset_y) in offsets.items():
             preset = load_preset(name)
-            self.assertEqual(preset.tilt_deg, 0)
-            self.assertEqual(preset.offset_x, 0)
-            self.assertEqual(preset.offset_y, 0)
+            self.assertEqual(preset.tilt_deg, -10)
+            self.assertEqual(preset.offset_x, offset_x)
+            self.assertEqual(preset.offset_y, offset_y)
             self.assertEqual(preset.pov_x, 0)
             self.assertEqual(preset.pov_y, 0)
             self.assertEqual(preset.warp_strength, 0)

@@ -718,7 +718,7 @@
   function recipeMeta(preset) {
     const layout = preset.layout === "t1" ? "Wide grid" : "Mixed columns";
     const flat = Number(preset.pov_x) === 0 && Number(preset.pov_y) === 0;
-    return `${layout} · ${flat ? "level" : "angled"}`;
+    return `${layout} · ${flat ? "flat tilt" : "angled"}`;
   }
 
   function renderRecipes() {

@@ -82,9 +82,9 @@ BUILTIN_LOOKS: list[dict[str, str]] = [
     },
     {
         "id": "t1_flat",
-        "label": "Wide grid · level",
-        "short": "Wide / level",
-        "note": "Uniform landscape rows, straight and flat.",
+        "label": "Wide grid · flat tilt",
+        "short": "Wide / flat tilt",
+        "note": "Uniform landscape rows with the classic -10° tilt and pan, no perspective warp.",
     },
     {
         "id": "t2",
@@ -94,9 +94,9 @@ BUILTIN_LOOKS: list[dict[str, str]] = [
     },
     {
         "id": "t2_flat",
-        "label": "Mixed columns · level",
-        "short": "Mixed / level",
-        "note": "Mixed card rhythm with a level, flat camera.",
+        "label": "Mixed columns · flat tilt",
+        "short": "Mixed / flat tilt",
+        "note": "Mixed card rhythm with the classic -10° tilt and pan, no perspective warp.",
     },
 ]
 
