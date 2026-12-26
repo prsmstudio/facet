@@ -450,15 +450,15 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(list(netflix["assets"]["backdrops"]), ["t1_flat", "t2", "custom_v2"])
             self.assertEqual(
                 netflix["assets"]["backdrops"]["t1_flat"]["4k"],
-                "https://cdn.example.com/facet@main/networks/213-netflix/backdrops/t1_flat_4k.jpg",
+                "https://cdn.example.com/facet@main/networks/213-netflix/backdrops/t1_flat_4k.jpg?v=2d711642",
             )
             self.assertEqual(
                 netflix["assets"]["logos"]["color"],
-                ["https://cdn.example.com/facet@main/networks/213-netflix/logos/color/a.png"],
+                ["https://cdn.example.com/facet@main/networks/213-netflix/logos/color/a.png?v=2d711642"],
             )
             self.assertEqual(
                 netflix["assets"]["cards"]["transparent"],
-                ["https://cdn.example.com/facet@main/networks/213-netflix/cards/transparent/c.png"],
+                ["https://cdn.example.com/facet@main/networks/213-netflix/cards/transparent/c.png?v=2d711642"],
             )
 
             curated = by_key["curated/popular"]
@@ -471,6 +471,29 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(movie_only["slug"], "only-film")
 
             self.assertEqual(catalog["counts"]["backdrops"], 7)
+
+    def test_catalog_versions_change_with_file_content(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_tree(root)
+            asset = root / "networks/213-netflix/backdrops/t1_flat_4k.jpg"
+
+            def urls(catalog: dict) -> tuple[str, str]:
+                items = {f"{i['category']}/{i['id']}": i for i in catalog["items"]}
+                return (
+                    items["networks/213-netflix"]["assets"]["backdrops"]["t1_flat"]["4k"],
+                    items["curated/popular"]["assets"]["backdrops"]["t1"]["4k"],
+                )
+
+            first_netflix, first_curated = urls(build_catalog(root, "https://cdn.example.com"))
+            self.assertTrue(first_netflix.endswith("?v=2d711642"))
+            self.assertTrue(first_curated.endswith("?v=2d711642"))
+
+            asset.write_bytes(b"changed")
+            second_netflix, second_curated = urls(build_catalog(root, "https://cdn.example.com"))
+            self.assertNotEqual(first_netflix, second_netflix)
+            # Untouched assets keep their version so browser caches stay warm.
+            self.assertEqual(first_curated, second_curated)
 
     def test_write_catalog_writes_root_and_site_copies(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
