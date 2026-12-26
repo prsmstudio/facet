@@ -3,7 +3,7 @@
   "studio": "PRSM Studio",
   "schema_version": 1,
   "base_url": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections",
-  "generated_at": "2026-12-26T11:36:32Z",
+  "generated_at": "2026-12-26T14:48:36Z",
   "counts": {
     "items": 119,
     "by_category": {
@@ -13,7 +13,7 @@
       "genres": 22,
       "curated": 4
     },
-    "backdrops": 946,
+    "backdrops": 952,
     "logos": 294,
     "cards": 870
   },
@@ -2631,6 +2631,14 @@
           "t1_flat": {
             "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/providers/526-amc/backdrops/t1_flat_4k.jpg",
             "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/providers/526-amc/backdrops/t1_flat_1080p.jpg"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/providers/526-amc/backdrops/t2_4k.jpg",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/providers/526-amc/backdrops/t2_1080p.jpg"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/providers/526-amc/backdrops/t2_flat_4k.jpg",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/providers/526-amc/backdrops/t2_flat_1080p.jpg"
           }
         },
         "logos": {
@@ -4968,6 +4976,10 @@
           "t1_flat": {
             "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/genres/10749-romance/backdrops/t1_flat_4k.jpg",
             "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/genres/10749-romance/backdrops/t1_flat_1080p.jpg"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/genres/10749-romance/backdrops/t2_4k.jpg",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/genres/10749-romance/backdrops/t2_1080p.jpg"
           },
           "t2_flat": {
             "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/genres/10749-romance/backdrops/t2_flat_4k.jpg",
