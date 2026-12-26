@@ -1,7 +1,7 @@
 # Facet
 
 **Cinematic media backdrops by [PRSM Studio](https://github.com/prsmstudio).**  
-Facet turns TMDb metadata into faceted wallpaper collages — four stable compositions, two resolutions, direct image links for media apps, and a local browser Studio for tuning new looks without touching code.
+Facet turns TMDb metadata into faceted wallpaper collages - four stable compositions, two resolutions, direct image links for media apps, and a local browser Studio for tuning new looks and composing brand logo cards without touching code.
 
 > Previously four stand-alone scripts (`backdrop_T1.py`, `backdrop_T1_flat.py`, `backdrop_T2.py`, `backdrop_T2_flat.py`) in `prism-wallpapers`. Facet keeps the exact same look and output paths while sharing one renderer, JSON presets, a catalog generator and a static gallery.
 
@@ -201,7 +201,22 @@ facet studio --no-open --port 8790 --recipes-dir looks --output-dir renders
 - **Render final** writes a full-frame 1080p (1920×1080) or 4K (3840×2160) JPG or PNG to `studio-output/<source-slug>/<stem>_<resolution>.<ext>`, then offers open/download from the result dialog. Existing files with the same name are overwritten.
 - Draft settings and UI toggles are stored in browser `localStorage` under `facet.studio.v1`. Guides and overlay toggles are UI preferences; saves and renders are explicit actions.
 
-Environment overrides: `FACET_RECIPES_DIR` (saved looks), `FACET_STUDIO_OUTPUT_DIR` (final renders), `FACET_CACHE_DIR` (TMDb/Fanart/image cache), `FACET_PRESETS_DIR` and `FACET_COLLECTIONS_DIR`. `recipes/`, `studio-output/`, `.env` and caches are git-ignored.
+### Logo cards
+
+The header mode switch toggles between **Backdrops** and **Logo cards** (`/#cards`). The card workbench is a separate editor with its own draft storage (`facet.studio.cards.v1`) and the same local-only rules as the backdrop Studio. It ports the legacy `logo_cards.py` background engines to Python/numpy and adds square and portrait canvases plus free logo placement.
+
+- **Logo library:** scans `networks/*/logos/{color,white}/*.png` and `companies/*/logos/{color,white}/*.png` under the collections folder (`FACET_COLLECTIONS_DIR`, default `./collections`). If that folder does not exist, the Studio looks for the sibling `../prism-wallpapers/collections` tree. Browse by brand, search by name, or filter to networks/companies; each logo keeps its color/white variant.
+- **Uploads:** drop a file on the current-logo tile or use the upload button (PNG, JPG or WebP, up to 15 MB and 12000 px). Uploads stay in server memory only - a 12-item LRU keyed by content hash - so they disappear when `facet studio` restarts. Uploaded renders go to `cards/uploads/`.
+- **Shape:** Landscape 16:9 (1920x1080), Square 1:1 (1080x1080) or Portrait 9:16 (1080x1920). 4K doubles each canvas to 3840x2160, 2160x2160 or 2160x3840.
+- **Background:** five legacy-compatible types - **Clear** (transparent), **Solid**, **Linear** gradient (two colours + angle), **Radial** glow (core/outer colours + centre) and **Dual** mesh (two cores + outer colour + both centres). The right rail edits every colour and coordinate; the stage shows a checkerboard for Clear.
+- **Placement:** the logo is contained inside the margin box, then scaled, offset and optionally alpha-blended. Edit nudge X/Y (1080p pixels), scale, margin, opacity and trim-transparent-edges (`crop`) with sliders or numeric inputs. On the stage, drag the logo box to place it freely (hold Shift to lock the axis), nudge with the arrow keys (1 px, or 10 px with Shift) and press Home to re-centre. **Centre** resets X/Y; **Reset placement** restores offsets, scale, margin and opacity; **Guides** toggles the margin box, centre mark and logo outline.
+- **Starting looks:** Twilight (linear graphite at 45 degrees, the default), Charcoal (radial spotlight), Smoke mesh (dual), Solid black, Warm paper and Transparent. Any edit turns the draft into a custom look.
+- **Legacy compatibility:** the background spec line can be copied in the original `logo_cards.py` grammar (`151515`, `linear:151515:282828:45`, `radial:24242c:0f0f13:0.35:0.35`, `dual:2d1d2d:231a3a:0e0914:0.3:0.5:0.7:0.5`, `transparent`). For the five brands that had hand-tuned placement in the legacy script (`6_`, `6219_`, `2552_`, `2739_`, `1112_`), an optional **Apply legacy tweak** row appears; it is never applied automatically.
+- **Output:** 1080p or 4K, PNG or JPG (with JPEG quality). Clear cards are PNG-only, so JPG is disabled; Clear previews and renders keep an alpha channel. The output stem is editable (`card_<logo-stem>` by default) and the footer shows the exact destination: `studio-output/cards/<logo-slug>/<stem>_<resolution>.<ext>`, where `<logo-slug>` is `networks-<brand-folder>` or `companies-<brand-folder>` for library logos and `uploads` for uploads. Existing files are overwritten.
+- **Live preview:** previews fit a 960 px long side (JPEG for opaque cards, PNG for Clear) and carry the logo bounds back to the stage; rapid edits use sequence numbers so stale previews are discarded. An expired upload token prompts a re-upload.
+- **Saved card looks:** **Save look** writes `recipes/cards/<id>.json` as `{"name": ..., "look": {...}}`; load or delete them from the left rail. **Copy recipe JSON** copies the same `{name, look}` payload, and **Copy bg spec** copies the legacy background string. Card looks are Studio-only JSON (not backdrop `Preset` recipes and not a `facet render --preset` input).
+
+Environment overrides: `FACET_RECIPES_DIR` (saved looks and card looks), `FACET_STUDIO_OUTPUT_DIR` (final renders and card renders), `FACET_CACHE_DIR` (TMDb/Fanart/image cache), `FACET_PRESETS_DIR` and `FACET_COLLECTIONS_DIR` (backdrop collections and the card logo library). `recipes/`, `studio-output/`, `.env` and caches are git-ignored.
 
 ---
 
@@ -221,6 +236,8 @@ For example:
 ```
 collections/networks/213-netflix/backdrops/t2_flat_4k.jpg
 ```
+
+Studio final frames go to `studio-output/<source-slug>/<stem>_<resolution>.<ext>`; card workbench renders go to `studio-output/cards/<logo-slug>/<stem>_<resolution>.<ext>` (for example `studio-output/cards/networks-213-netflix/card_213_color_1_1080p.png`). Neither folder is scanned by `facet catalog`.
 
 With the default CDN base URL (media currently hosted in the legacy repo's `collections/` folder) that becomes:
 
@@ -310,11 +327,12 @@ facet/
 │  ├─ scoring.py            # recency_bonus & sqrt_age title ranking
 │  ├─ filtering.py          # adult / low-engagement / keyword safety filter
 │  ├─ catalog.py            # collections scanner + catalog.json writer
+│  ├─ cards.py              # logo-card renderer, CardLook, legacy bg specs and hotfixes
 │  ├─ paths.py              # project paths + env overrides
 │  ├─ sources/              # tmdb.py, fanart.py (disk-cached), images.py, mdblist.py
-│  └─ studio/               # FastAPI app, jobs, sources, recipes, assets/ UI
+│  └─ studio/               # FastAPI app, jobs, sources, recipes, cards.py logo library, assets/ UI
 ├─ site/                    # static gallery (index.html, styles.css, app.js, catalog.json)
-├─ tests/                   # stdlib unittest suite (test_facet.py, test_studio.py)
+├─ tests/                   # stdlib unittest suite (test_facet.py, test_cards.py, test_studio.py)
 ├─ catalog.json             # catalog generated at repo root
 ├─ pyproject.toml
 └─ README.md
@@ -330,7 +348,7 @@ The package loads `.env` from the project root on import. Overrides: `FACET_CACH
 python -m unittest discover -s tests -t . -v
 ```
 
-The 71 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, perspective preimage margins and corner fill, tile-cache parity, catalog scanning/URLs, git-tracked filtering, output-path naming, and TMDb/MDBList helpers. They also cover Phase 3: keyword/person/collection/provider sources (including person combined credits), watch-region handling, Studio source specs and search, MDBList IMDb resolution, recipe persistence and traversal guards, preview caching and stale-sequence handling, render jobs, file-serving/download headers and path guards, and secret non-leakage. They do not require network access.
+The 90 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, perspective preimage margins and corner fill, tile-cache parity, catalog scanning/URLs, git-tracked filtering, output-path naming, and TMDb/MDBList helpers. They also cover Phase 3: keyword/person/collection/provider sources (including person combined credits), watch-region handling, Studio source specs and search, MDBList IMDb resolution, recipe persistence and traversal guards, preview caching and stale-sequence handling, render jobs, file-serving/download headers and path guards, and secret non-leakage. Logo-card coverage adds legacy bg-spec round-trips, `CardLook` validation and presets, landscape/square/portrait geometry at 1080p and 4K, crop/opacity/scale/margin/offset behaviour, pixel checks against the legacy linear/radial/dual background formulas, PNG/JPG alpha guards, the local logo library and path-traversal guards, upload LRU eviction and thumbnails, card preview caching/stale sequences, card render jobs with file serving, and card recipe persistence. They do not require network access.
 
 ---
 
@@ -379,6 +397,7 @@ The old `prism-wallpapers` repo and its generated URLs were left untouched. For 
 - **Config cleanup:** duplicate/dead knobs (`PERSPECTIVE_V`, `PERSPECTIVE_H`, `PRIORITY_ZONE`, duplicate `show_grad`, unused `file_4k` / `file_1080p`) were removed in favour of the single preset schema above.
 - **One renderer:** the four near-duplicate scripts became one layout/render pipeline plus JSON presets; the repeated tile pools and perspective code can no longer drift apart.
 - **Local Studio:** `facet studio` adds a local-only browser workbench over the same renderer, with live previews, all TMDb source types, MDBList import, saved looks and final 1080p/4K renders. API keys never reach the browser.
+- **Logo card workbench:** a second Studio mode turns brand logos into cards using the legacy `logo_cards.py` background engines (linear, radial, dual, solid, transparent), now with square and portrait canvases, free logo placement (drag, arrow keys or numeric nudge/scale/margin/opacity), uploads, saved card looks and 1080p/4K PNG or JPG renders. The legacy background-string grammar is preserved for publishing compatibility; legacy per-logo placement tweaks are offered as an optional one-click action rather than applied silently.
 - **Person sources read combined credits:** TMDb `/discover` ignores `with_people` for TV, which could surface unrelated popular shows. Person sources now read `/person/{id}/combined_credits` (cast and crew), filtered to films, series or both.
 - **Perspective fills to the vanishing point:** `warp_strength` is normalized so `1.0` is the full keystone, and the layout renders as many extra posters as the perspective preimage needs, so strong perspective no longer runs into black corners or folds.
 - **Brand refresh:** the new orange `F` over a guide-grid mark and a bold sans wordmark replace the old outlined mark and serif wordmark across the Studio, site and favicons.
@@ -389,8 +408,9 @@ The old `prism-wallpapers` repo and its generated URLs were left untouched. For 
 
 - [x] **Phase 1 — Core consolidation + fixes:** `facet` package, presets, CLI, bug fixes above, tests.
 - [x] **Phase 2 — Catalog + static gallery:** `catalog.json`, configurable CDN base URL, `site/` gallery with search, filters, lightbox and copyable direct links.
-- [x] **Phase 3 — Local Studio UI:** `facet studio` (FastAPI + local browser UI) with live optical tuning, all TMDb source types, MDBList, saved recipes and one-click 1080p/4K renders.
-- [ ] **Phase 4 — Hosted studio (optional):** WebGL preview, hosted CDN offload.
+- [x] **Phase 3 - Local Studio UI:** `facet studio` (FastAPI + local browser UI) with live optical tuning, all TMDb source types, MDBList, saved recipes and one-click 1080p/4K renders.
+- [x] **Logo card workbench:** Logo cards mode with brand library and uploads, every background and placement control, landscape/square/portrait aspects, drag/eyeball positioning, saved card looks and 1080p/4K renders.
+- [ ] **Phase 4 - Hosted studio (optional):** WebGL preview, hosted CDN offload.
 
 ---
 

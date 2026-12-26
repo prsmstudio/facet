@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import os
 import threading
 import time
@@ -20,17 +21,47 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from PIL import Image
 
 from .. import __version__
+from ..cards import (
+    ASPECT_ORDER,
+    CARD_ASPECTS,
+    CARD_PRESETS,
+    DEFAULT_CARD_LOOK,
+    LEGACY_HOTFIXES,
+    card_logo_bounds,
+    preview_resolution,
+    render_card,
+    save_card,
+)
 from ..config import RESOLUTIONS, load_preset
+from ..paths import default_collections_dir
 from ..paths import recipes_dir as default_recipes_dir
 from ..paths import studio_output_dir as default_output_dir
 from ..pipeline import compose_image
 from ..render import save_image
 from ..sources.tmdb import CURATED_OPTIONS
+from .cards import CardLibrary, LogoStore, decode_upload_data
 from .jobs import JobManager
-from .models import PreviewRequest, RecipeRequest, RenderRequest, SourceRequest
-from .recipes import delete_recipe, list_recipes, save_recipe
+from .models import (
+    CardPreviewRequest,
+    CardRecipeRequest,
+    CardRenderRequest,
+    CardUploadRequest,
+    PreviewRequest,
+    RecipeRequest,
+    RenderRequest,
+    SourceRequest,
+)
+from .recipes import (
+    delete_card_recipe,
+    delete_recipe,
+    list_card_recipes,
+    list_recipes,
+    save_card_recipe,
+    save_recipe,
+)
 from .sources import (
     SAMPLE_SOURCES,
     SOURCE_TYPES,
@@ -74,9 +105,11 @@ BUILTIN_LOOKS: list[dict[str, str]] = [
 class StudioSettings:
     recipes_dir: Path = field(default_factory=default_recipes_dir)
     output_dir: Path = field(default_factory=default_output_dir)
+    collections_dir: Path = field(default_factory=default_collections_dir)
     preview_width: int = 1280
     preview_height: int = 720
     preview_quality: int = 88
+    card_preview_long_side: int = 960
 
     @property
     def preview_scale(self) -> float:
@@ -140,6 +173,64 @@ class StudioRuntime:
         self.preview_render_lock = threading.Lock()
         self.seq_lock = threading.Lock()
         self.latest_seq: OrderedDict[str, int] = OrderedDict()
+        self.card_library = CardLibrary(settings.collections_dir)
+        self.logo_store = LogoStore(max_items=12)
+        self.card_preview_cache = PreviewCache(max_items=32)
+        self.card_render_lock = threading.Lock()
+
+
+def _card_library_payload(runtime: StudioRuntime, settings: StudioSettings) -> dict[str, Any]:
+    brands = runtime.card_library.brands()
+    aspects = [
+        {
+            "id": aspect_id,
+            "label": CARD_ASPECTS[aspect_id]["label"],
+            "ratio": CARD_ASPECTS[aspect_id]["ratio"],
+            "width": CARD_ASPECTS[aspect_id]["width"],
+            "height": CARD_ASPECTS[aspect_id]["height"],
+        }
+        for aspect_id in ASPECT_ORDER
+    ]
+    return {
+        "available": bool(brands),
+        "collections_dir": str(runtime.card_library.library_root()),
+        "brands": brands,
+        "presets": CARD_PRESETS,
+        "default_look": DEFAULT_CARD_LOOK,
+        "aspects": aspects,
+        "hotfixes": LEGACY_HOTFIXES,
+        "recipes": list_card_recipes(settings.recipes_dir),
+        "preview_long_side": settings.card_preview_long_side,
+        "output_dir": str(settings.output_dir.resolve()),
+        "recipes_dir": str(settings.recipes_dir.resolve()),
+    }
+
+
+def _resolve_card_logo(
+    runtime: StudioRuntime, logo_ref: str | None, logo_token: str | None
+) -> tuple[Any, dict[str, Any]]:
+    if logo_ref:
+        ref = logo_ref.strip()
+        image = runtime.card_library.load_logo(ref)
+        if image is None:
+            raise HTTPException(status_code=404, detail="Logo not found in the local library.")
+        info = runtime.card_library.brand_info(ref)
+        return image, {
+            "key": "ref:" + ref,
+            "name": info["name"],
+            "slug": info["slug"],
+            "stem": Path(ref).stem,
+        }
+    token = (logo_token or "").strip()
+    entry = runtime.logo_store.get(token)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Uploaded logo expired - upload it again.")
+    return entry["image"], {
+        "key": "upload:" + token,
+        "name": entry["name"],
+        "slug": "uploads",
+        "stem": entry["stem"],
+    }
 
 
 def _meta_payload(runtime: StudioRuntime) -> dict[str, Any]:
@@ -408,10 +499,202 @@ def create_app(settings: StudioSettings | None = None) -> FastAPI:
         job_id = runtime.jobs.submit("render", work)
         return {"job_id": job_id}
 
+    # ------------------------------------------------------------------
+    # Logo cards
+    # ------------------------------------------------------------------
+
+    @app.get("/api/cards/library")
+    def get_card_library() -> dict[str, Any]:
+        return _card_library_payload(runtime, settings)
+
+    @app.get("/api/cards/logo/{ref:path}")
+    def get_card_logo(ref: str) -> FileResponse:
+        path = runtime.card_library.resolve_ref(ref)
+        if path is None:
+            raise HTTPException(status_code=404, detail="Logo not found in the local library.")
+        return FileResponse(
+            path,
+            media_type="image/png",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.post("/api/cards/upload")
+    def post_card_upload(req: CardUploadRequest) -> dict[str, Any]:
+        try:
+            data = decode_upload_data(req.data)
+            entry = runtime.logo_store.put(req.filename, data)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"logo": {**entry, "url": f"/api/cards/uploads/{entry['token']}"}}
+
+    @app.get("/api/cards/uploads/{token}")
+    def get_card_upload(token: str) -> Response:
+        entry = runtime.logo_store.get(token)
+        if entry is None:
+            raise HTTPException(status_code=404, detail="Uploaded logo expired - upload it again.")
+        thumb = entry["image"].copy()
+        thumb.thumbnail((480, 480), Image.Resampling.LANCZOS)
+        buffer = io.BytesIO()
+        thumb.save(buffer, "PNG")
+        return Response(
+            content=buffer.getvalue(),
+            media_type="image/png",
+            headers={"Cache-Control": "private, max-age=3600"},
+        )
+
+    def _check_card_seq(req: CardPreviewRequest) -> Response | None:
+        with runtime.seq_lock:
+            latest = runtime.latest_seq.get(req.client_id)
+            if latest is not None and req.seq < latest:
+                return Response(status_code=409)
+            if latest is None or req.seq > latest:
+                runtime.latest_seq[req.client_id] = req.seq
+                runtime.latest_seq.move_to_end(req.client_id)
+                while len(runtime.latest_seq) > 96:
+                    runtime.latest_seq.popitem(last=False)
+        return None
+
+    @app.post("/api/card/preview")
+    def card_preview(req: CardPreviewRequest) -> Response:
+        logo_image, logo_info = _resolve_card_logo(runtime, req.logo_ref, req.logo_token)
+        try:
+            look = req.look.to_look()
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        stale = _check_card_seq(req)
+        if stale is not None:
+            return stale
+
+        cache_key = hashlib.sha1(
+            (logo_info["key"] + "|" + req.look.model_dump_json() + f"|{settings.card_preview_long_side}").encode(
+                "utf-8"
+            )
+        ).hexdigest()
+        bounds = card_logo_bounds(
+            logo_image, look, preview_resolution(look, settings.card_preview_long_side)
+        )
+        bounds_header = json.dumps(bounds, separators=(",", ":"))
+        media_type = "image/png" if look.bg_type == "transparent" else "image/jpeg"
+        base_headers = {
+            "Cache-Control": "no-store",
+            "X-Card-Bounds": bounds_header,
+            "X-Card-Key": cache_key,
+        }
+
+        cached = runtime.card_preview_cache.get(cache_key)
+        if cached is not None:
+            return Response(content=cached, media_type=media_type, headers={**base_headers, "X-Card-Ms": "0"})
+
+        with runtime.card_render_lock:
+            with runtime.seq_lock:
+                current = runtime.latest_seq.get(req.client_id)
+                if current is not None and req.seq < current:
+                    return Response(status_code=409)
+            cached = runtime.card_preview_cache.get(cache_key)
+            if cached is not None:
+                return Response(
+                    content=cached, media_type=media_type, headers={**base_headers, "X-Card-Ms": "0"}
+                )
+            started = time.perf_counter()
+            try:
+                image = render_card(
+                    logo_image, look, preview_resolution(look, settings.card_preview_long_side)
+                )
+            except Exception as exc:
+                raise HTTPException(status_code=500, detail=f"Card preview failed: {exc}") from exc
+            buffer = io.BytesIO()
+            if look.bg_type == "transparent":
+                image.save(buffer, "PNG")
+            else:
+                image.convert("RGB").save(
+                    buffer, "JPEG", quality=settings.preview_quality, optimize=False
+                )
+            data = buffer.getvalue()
+            elapsed_ms = int((time.perf_counter() - started) * 1000)
+            runtime.card_preview_cache.put(cache_key, data)
+
+        return Response(
+            content=data,
+            media_type=media_type,
+            headers={**base_headers, "X-Card-Ms": str(elapsed_ms)},
+        )
+
+    @app.post("/api/card/render")
+    def card_render(req: CardRenderRequest) -> dict[str, Any]:
+        logo_image, logo_info = _resolve_card_logo(runtime, req.logo_ref, req.logo_token)
+        try:
+            look = req.look.to_look()
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        ext = look.format
+        resolved_output_root = settings.output_dir.resolve()
+        out_slug = logo_info["slug"]
+        out_stem = look.stem
+
+        def work(progress):  # type: ignore[no-untyped-def]
+            progress(f"Drawing {req.resolution} card", 0.2)
+            card = render_card(logo_image, look, req.resolution)
+            progress("Writing image file", 0.8)
+            out_dir = (settings.output_dir / "cards" / out_slug).resolve()
+            try:
+                out_dir.relative_to(resolved_output_root)
+            except ValueError as exc:
+                raise RuntimeError("Output directory escaped the Studio output folder") from exc
+            out_dir.mkdir(parents=True, exist_ok=True)
+            path = out_dir / f"{out_stem}_{req.resolution}.{ext}"
+            saved = save_card(card, path, ext, jpeg_quality=look.jpeg_quality)
+            saved_resolved = saved.resolve()
+            try:
+                rel = saved_resolved.relative_to(resolved_output_root).as_posix()
+            except ValueError as exc:
+                raise RuntimeError("Rendered file escaped the output directory") from exc
+            factor = 2.0 if req.resolution == "4k" else 1.0
+            return {
+                "path": str(saved_resolved),
+                "relative_path": rel,
+                "file_name": saved_resolved.name,
+                "format": ext,
+                "resolution": req.resolution,
+                "width": card.width,
+                "height": card.height,
+                "bytes": saved_resolved.stat().st_size,
+                "logo_name": logo_info["name"],
+                "logo_slug": out_slug,
+                "aspect": look.aspect,
+                "bg_spec": look.bg_spec,
+                "logo_bounds": card_logo_bounds(logo_image, look, factor),
+            }
+
+        job_id = runtime.jobs.submit("card_render", work)
+        return {"job_id": job_id}
+
+    @app.get("/api/card-recipes")
+    def get_card_recipes() -> dict[str, Any]:
+        return {"recipes": list_card_recipes(settings.recipes_dir)}
+
+    @app.post("/api/card-recipes")
+    def post_card_recipe(req: CardRecipeRequest) -> dict[str, Any]:
+        try:
+            recipe = save_card_recipe(settings.recipes_dir, req.name, req.look.model_dump())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"recipe": recipe, "recipes": list_card_recipes(settings.recipes_dir)}
+
+    @app.delete("/api/card-recipes/{recipe_id}")
+    def remove_card_recipe(recipe_id: str) -> dict[str, Any]:
+        try:
+            removed = delete_card_recipe(settings.recipes_dir, recipe_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not removed:
+            raise HTTPException(status_code=404, detail="Card look not found")
+        return {"deleted": recipe_id, "recipes": list_card_recipes(settings.recipes_dir)}
+
     @app.get("/api/jobs/{job_id}/file")
     def job_file(job_id: str, download: bool = False) -> FileResponse:
         job = runtime.jobs.get(job_id)
-        if not job or job.get("status") != "done" or job.get("kind") != "render":
+        if not job or job.get("status") != "done" or job.get("kind") not in ("render", "card_render"):
             raise HTTPException(status_code=404, detail="Rendered file not found")
         result = job.get("result") or {}
         raw_path = result.get("path")

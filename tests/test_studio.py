@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import io
 import json
 import os
 import tempfile
@@ -932,6 +934,501 @@ class StudioApiTests(unittest.TestCase):
         save_recipe(self.recipes, "Alpha", preset)
         res = self.client.get("/api/recipes")
         self.assertEqual([r["id"] for r in res.json()["recipes"]], ["alpha"])
+
+
+def _card_logo_image(
+    color: tuple[int, int, int, int] = (255, 255, 255, 255),
+    size: tuple[int, int] = (160, 80),
+) -> Image.Image:
+    """A transparent logo with one opaque rectangle (so cropping is predictable)."""
+    img = Image.new("RGBA", size, (0, 0, 0, 0))
+    ImageDraw.Draw(img).rectangle((0, 0, size[0] - 1, size[1] - 1), fill=color)
+    return img
+
+
+class StudioCardApiTests(unittest.TestCase):
+    NETFLIX_COLOR = "networks/213-netflix/logos/color/213_color_1.png"
+    A24_COLOR = "companies/41077-a24/logos/color/41077_color_1.png"
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.collections = self.root / "collections"
+        self.recipes = self.root / "recipes"
+        self.output = self.root / "renders"
+        self._write_logo("networks/213-netflix/logos/color/213_color_1.png", (229, 9, 20, 255))
+        self._write_logo("networks/213-netflix/logos/color/213_color_2.png", (229, 9, 20, 255))
+        self._write_logo("networks/213-netflix/logos/color/213_color_10.png", (229, 9, 20, 255))
+        self._write_logo("networks/213-netflix/logos/white/213_white_1.png", (255, 255, 255, 255))
+        self._write_logo("networks/6-nbc/logos/color/6_color_1.png", (255, 255, 255, 255))
+        self._write_logo("companies/41077-a24/logos/color/41077_color_1.png", (240, 235, 220, 255))
+        # Files and folders the library must ignore.
+        (self.collections / "networks" / "213-netflix" / "logos" / "color" / "notes.txt").write_text(
+            "not a logo", encoding="utf-8"
+        )
+        (self.collections / "networks" / "999-empty" / "logos" / "color").mkdir(parents=True)
+        (self.collections / "networks" / "999-empty" / "backdrops").mkdir(parents=True)
+
+        from facet.studio.app import StudioSettings, create_app
+
+        settings = StudioSettings(
+            recipes_dir=self.recipes,
+            output_dir=self.output,
+            collections_dir=self.collections,
+            preview_width=480,
+            preview_height=270,
+            preview_quality=85,
+            card_preview_long_side=960,
+        )
+        self.app = create_app(settings)
+        self.client = self._make_client(self.app)
+        self.client.__enter__()
+
+    def tearDown(self) -> None:
+        self.client.__exit__(None, None, None)
+        self._tmp.cleanup()
+
+    def _write_logo(self, rel: str, color: tuple[int, int, int, int]) -> Path:
+        path = self.collections / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _card_logo_image(color).save(path, "PNG")
+        return path
+
+    def _make_client(self, app):
+        from fastapi.testclient import TestClient
+
+        return TestClient(app)
+
+    def _wait_job(self, client, job_id: str, timeout: float = 40.0) -> dict[str, object]:
+        deadline = time.time() + timeout
+        last: dict[str, object] = {}
+        while time.time() < deadline:
+            res = client.get(f"/api/jobs/{job_id}")
+            self.assertEqual(res.status_code, 200)
+            last = res.json()
+            if last["status"] in ("done", "error"):
+                return last
+            time.sleep(0.03)
+        self.fail(f"Job {job_id} did not finish: {last}")
+
+    def _upload(self, filename: str = "Brand Mark.png", image: Image.Image | None = None) -> dict[str, object]:
+        image = image or _card_logo_image()
+        buffer = io.BytesIO()
+        image.save(buffer, "PNG")
+        data = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+        res = self.client.post("/api/cards/upload", json={"filename": filename, "data": data})
+        self.assertEqual(res.status_code, 200, res.text)
+        return res.json()["logo"]
+
+    def test_library_payload_and_logo_routes(self) -> None:
+        from facet.cards import DEFAULT_CARD_LOOK, LEGACY_HOTFIXES
+        from facet.studio.cards import CardLibrary
+
+        res = self.client.get("/api/cards/library")
+        self.assertEqual(res.status_code, 200)
+        library = res.json()
+        self.assertTrue(library["available"])
+        self.assertEqual(library["collections_dir"], str(self.collections.resolve()))
+        self.assertEqual([brand["name"] for brand in library["brands"]], ["NBC", "Netflix", "A24"])
+        self.assertEqual(
+            [brand["id"] for brand in library["brands"]],
+            ["networks/6-nbc", "networks/213-netflix", "companies/41077-a24"],
+        )
+        nbc, netflix, a24 = library["brands"]
+        self.assertEqual((nbc["tmdb_id"], nbc["category"], nbc["category_label"]), (6, "networks", "Networks"))
+        self.assertEqual((netflix["name"], netflix["slug"], netflix["tmdb_id"]), ("Netflix", "213-netflix", 213))
+        self.assertEqual(
+            [logo["file"] for logo in netflix["logos"]],
+            ["213_color_1.png", "213_color_2.png", "213_color_10.png", "213_white_1.png"],
+        )
+        self.assertEqual([logo["label"] for logo in netflix["logos"]], ["Color 1", "Color 2", "Color 10", "White 1"])
+        self.assertEqual([logo["variant"] for logo in netflix["logos"]], ["color", "color", "color", "white"])
+        self.assertEqual([logo["variant_label"] for logo in netflix["logos"]], ["Color", "Color", "Color", "White"])
+        self.assertEqual(netflix["logos"][0]["ref"], self.NETFLIX_COLOR)
+        self.assertEqual(netflix["logos"][0]["stem"], "213_color_1")
+        self.assertIsNone(netflix["logos"][0]["hotfix"])
+        self.assertEqual(nbc["logos"][0]["ref"], "networks/6-nbc/logos/color/6_color_1.png")
+        self.assertEqual(nbc["logos"][0]["hotfix"], {"nudge_x": -15, "nudge_y": -12, "scale_mod": 1.0})
+        self.assertEqual((a24["name"], a24["slug"]), ("A24", "41077-a24"))
+
+        self.assertEqual(
+            [preset["id"] for preset in library["presets"]],
+            ["twilight", "charcoal", "smoke", "black", "paper", "transparent"],
+        )
+        self.assertEqual(library["default_look"], DEFAULT_CARD_LOOK)
+        self.assertEqual(
+            [(a["id"], a["ratio"], a["width"], a["height"]) for a in library["aspects"]],
+            [("landscape", "16:9", 1920, 1080), ("square", "1:1", 1080, 1080), ("portrait", "9:16", 1080, 1920)],
+        )
+        self.assertEqual(library["hotfixes"], LEGACY_HOTFIXES)
+        self.assertEqual(library["recipes"], [])
+        self.assertEqual(library["preview_long_side"], 960)
+        self.assertEqual(library["output_dir"], str(self.output.resolve()))
+        self.assertEqual(library["recipes_dir"], str(self.recipes.resolve()))
+
+        logo = self.client.get("/api/cards/logo/" + self.NETFLIX_COLOR)
+        self.assertEqual(logo.status_code, 200)
+        self.assertEqual(logo.headers["content-type"], "image/png")
+        with Image.open(io.BytesIO(logo.content)) as img:
+            self.assertEqual((img.format, img.size), ("PNG", (160, 80)))
+
+        for bad in (
+            "networks/213-netflix/logos/color/missing.png",
+            "networks/213-netflix/logos/color/213_color_1.jpg",
+            "networks/999-empty/logos/color/x.png",
+            "networks/6-nbc/logos/color/../../../../secret.png",
+        ):
+            with self.subTest(bad=bad):
+                self.assertNotEqual(self.client.get("/api/cards/logo/" + bad).status_code, 200)
+
+        lib = CardLibrary(self.collections)
+        self.assertIsNotNone(lib.resolve_ref(self.NETFLIX_COLOR))
+        self.assertEqual(
+            lib.brand_info(self.A24_COLOR),
+            {"name": "A24", "slug": "companies-41077-a24", "category": "companies", "tmdb_id": 41077},
+        )
+        # A real PNG outside the collections root must never be resolved.
+        _card_logo_image().save(self.root / "secret.png", "PNG")
+        for bad_ref in (
+            "networks/213-netflix/logos/color/../../../../secret.png",
+            "networks/213-netflix/logos/color/..%2F..%2F..%2F..%2Fsecret.png",
+            "../secret.png",
+            "/networks/213-netflix/logos/color/213_color_1.png",
+            "networks/213-netflix/color/213_color_1.png",
+            "networks/213-netflix/logos/cover/213_color_1.png",
+            "networks/.hidden/logos/color/213_color_1.png",
+            "networks/213-netflix/logos/color/213_color_1.png\x00.png",
+            "C:/secret.png",
+        ):
+            with self.subTest(bad_ref=bad_ref):
+                self.assertIsNone(lib.resolve_ref(bad_ref))
+
+    def test_upload_store_thumbnails_lru_and_validation(self) -> None:
+        logo = self._upload("My Brand (1).png", _card_logo_image(size=(900, 400)))
+        self.assertEqual(logo["name"], "My Brand (1).png")
+        self.assertEqual(logo["stem"], "my-brand-1")
+        self.assertEqual((logo["width"], logo["height"]), (900, 400))
+        self.assertEqual(len(logo["token"]), 20)
+        self.assertEqual(logo["url"], f"/api/cards/uploads/{logo['token']}")
+        self.assertNotIn("image", logo)
+
+        thumb = self.client.get(logo["url"])
+        self.assertEqual(thumb.status_code, 200)
+        self.assertEqual(thumb.headers["content-type"], "image/png")
+        with Image.open(io.BytesIO(thumb.content)) as img:
+            self.assertEqual((img.format, img.size, img.mode), ("PNG", (480, 213), "RGBA"))
+
+        self.assertEqual(self.client.get("/api/cards/uploads/" + "0" * 20).status_code, 404)
+
+        # JPEG uploads are accepted and keep their sanitised filename stem.
+        jpg_buffer = io.BytesIO()
+        _card_logo_image().convert("RGB").save(jpg_buffer, "JPEG")
+        jpg_res = self.client.post(
+            "/api/cards/upload",
+            json={
+                "filename": "photo.JPG",
+                "data": "data:image/jpeg;base64," + base64.b64encode(jpg_buffer.getvalue()).decode("ascii"),
+            },
+        )
+        self.assertEqual(jpg_res.status_code, 200, jpg_res.text)
+        self.assertEqual((jpg_res.json()["logo"]["name"], jpg_res.json()["logo"]["stem"]), ("photo.JPG", "photo"))
+
+        for payload, status in (
+            ({"filename": "x.png", "data": "data:image/png;base64,!!!not-base64!!!"}, 400),
+            ({"filename": "x.png", "data": "data:image/png;base64," + base64.b64encode(b"plain text").decode()}, 400),
+            ({"filename": "x.png", "data": "data:image/png;base64,"}, 400),
+            ({"filename": "x.png"}, 422),
+            ({"data": "x", "extra": 1}, 422),
+        ):
+            with self.subTest(payload=payload):
+                self.assertEqual(self.client.post("/api/cards/upload", json=payload).status_code, status)
+
+        # Top the 12-item LRU up with 10 more uploads: nothing has been evicted yet.
+        photo_token = jpg_res.json()["logo"]["token"]
+        tokens = []
+        for index in range(10):
+            entry = self._upload(f"mark-{index}.png", _card_logo_image((index * 20 + 5, 40, 60, 255), size=(16, 16)))
+            tokens.append(entry["token"])
+        self.assertEqual(self.client.get(f"/api/cards/uploads/{photo_token}").status_code, 200)
+        # Reading an upload promotes it to most-recently-used, so the next upload evicts the
+        # oldest untouched entry (mark-0) instead of logo or photo.
+        self.assertEqual(self.client.get(logo["url"]).status_code, 200)
+        newest = self._upload("mark-last.png", _card_logo_image((200, 40, 60, 255), size=(16, 16)))
+        self.assertEqual(self.client.get(f"/api/cards/uploads/{tokens[0]}").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/cards/uploads/{photo_token}").status_code, 200)
+        self.assertEqual(self.client.get(logo["url"]).status_code, 200)
+        self.assertEqual(self.client.get(newest["url"]).status_code, 200)
+
+    def test_card_preview_jpeg_png_bounds_cache_and_sequence(self) -> None:
+        def preview(ref: str = self.NETFLIX_COLOR, *, seq: int = 1, client_id: str = "tab-1", **extra: object):
+            payload = {"logo_ref": ref, "look": extra.pop("look"), "client_id": client_id, "seq": seq, **extra}
+            return self.client.post("/api/card/preview", json=payload)
+
+        # Landscape opaque -> JPEG, 960x540, logo centred at 600x300.
+        res = preview(look={"aspect": "landscape", "bg_type": "linear"}, seq=5)
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(res.headers["content-type"], "image/jpeg")
+        bounds = json.loads(res.headers["x-card-bounds"])
+        self.assertEqual(bounds["canvas"], {"width": 960, "height": 540})
+        self.assertEqual(bounds["px"], {"x": 180, "y": 120, "w": 600, "h": 300})
+        self.assertAlmostEqual(bounds["cx"], 0.5)
+        self.assertAlmostEqual(bounds["cy"], 0.5)
+        self.assertIn("x-card-key", res.headers)
+        with Image.open(io.BytesIO(res.content)) as img:
+            self.assertEqual((img.format, img.size, img.mode), ("JPEG", (960, 540), "RGB"))
+
+        # Identical request served from the preview cache.
+        cached = preview(look={"aspect": "landscape", "bg_type": "linear"}, seq=5)
+        self.assertEqual(cached.status_code, 200)
+        self.assertEqual(cached.headers["x-card-ms"], "0")
+        self.assertEqual(cached.headers["x-card-key"], res.headers["x-card-key"])
+        self.assertEqual(cached.content, res.content)
+
+        # Out-of-order sequence numbers are rejected with an empty 409; a different tab is independent.
+        stale = preview(look={"aspect": "landscape", "bg_type": "linear"}, seq=4)
+        self.assertEqual(stale.status_code, 409)
+        self.assertEqual(stale.content, b"")
+        self.assertEqual(preview(look={"aspect": "landscape", "bg_type": "linear"}, seq=6).status_code, 200)
+        self.assertEqual(
+            preview(look={"aspect": "landscape", "bg_type": "linear"}, seq=1, client_id="tab-2").status_code, 200
+        )
+
+        # Transparent portrait -> PNG with alpha; offsets/scaling move the logo box.
+        clear = preview(
+            look={
+                "aspect": "portrait",
+                "bg_type": "transparent",
+                "scale": 0.5,
+                "offset_x": 40,
+                "offset_y": -30,
+            },
+            seq=1,
+            client_id="clear",
+        )
+        self.assertEqual(clear.status_code, 200, clear.text)
+        self.assertEqual(clear.headers["content-type"], "image/png")
+        clear_bounds = json.loads(clear.headers["x-card-bounds"])
+        self.assertEqual(clear_bounds["canvas"], {"width": 540, "height": 960})
+        self.assertEqual(clear_bounds["px"], {"x": 215, "y": 427, "w": 150, "h": 75})
+        with Image.open(io.BytesIO(clear.content)) as img:
+            self.assertEqual((img.format, img.size, img.mode), ("PNG", (540, 960), "RGBA"))
+            self.assertEqual(img.getpixel((0, 0))[3], 0)
+            self.assertEqual(img.getpixel((215 + 75, 427 + 37))[:3], (229, 9, 20))
+            self.assertEqual(img.getpixel((215 + 75, 427 + 37))[3], 255)
+
+        # Square opaque preview and an upload token as the logo source.
+        upload = self._upload("Brand Mark.png", _card_logo_image((10, 200, 30, 255)))
+        square = self.client.post(
+            "/api/card/preview",
+            json={
+                "logo_token": upload["token"],
+                "look": {"aspect": "square", "bg_type": "solid", "solid_color": "#102030"},
+                "client_id": "upload-tab",
+                "seq": 1,
+            },
+        )
+        self.assertEqual(square.status_code, 200, square.text)
+        self.assertEqual(square.headers["content-type"], "image/jpeg")
+        self.assertEqual(json.loads(square.headers["x-card-bounds"])["canvas"], {"width": 960, "height": 960})
+        with Image.open(io.BytesIO(square.content)) as img:
+            self.assertEqual((img.format, img.size), ("JPEG", (960, 960)))
+            self.assertEqual(img.getpixel((0, 0)), (16, 32, 48))
+
+        # Missing logos/tokens are 404 and do not consume a sequence number.
+        missing = preview(ref="networks/213-netflix/logos/color/missing.png", look={"aspect": "square"}, seq=99, client_id="gaps")
+        self.assertEqual(missing.status_code, 404)
+        missing_token = self.client.post(
+            "/api/card/preview",
+            json={"logo_token": "0" * 20, "look": {"aspect": "square"}, "client_id": "gaps", "seq": 99},
+        )
+        self.assertEqual(missing_token.status_code, 404)
+        traversal = preview(ref="../secret.png", look={"aspect": "square"}, seq=99, client_id="gaps")
+        self.assertEqual(traversal.status_code, 404)
+        self.assertEqual(preview(ref=self.NETFLIX_COLOR, look={"aspect": "square"}, seq=1, client_id="gaps").status_code, 200)
+
+        # Invalid looks are 422 before the sequence is recorded.
+        for bad_look in (
+            {"aspect": "tall"},
+            {"aspect": "landscape", "bg_type": "noise"},
+            {"aspect": "landscape", "bg_type": "transparent", "format": "jpg"},
+            {"aspect": "landscape", "solid_color": "#12345"},
+            {"aspect": "landscape", "stem": "../escape.png"},
+            {"aspect": "landscape", "unknown": True},
+        ):
+            with self.subTest(bad_look=bad_look):
+                self.assertEqual(preview(look=bad_look, seq=99, client_id="invalid").status_code, 422)
+        self.assertEqual(preview(look={"aspect": "landscape"}, seq=1, client_id="invalid").status_code, 200)
+
+        for payload in (
+            {"logo_ref": self.NETFLIX_COLOR, "logo_token": upload["token"], "look": {"aspect": "square"}},
+            {"look": {"aspect": "square"}},
+            {"logo_ref": self.NETFLIX_COLOR, "look": {"aspect": "square"}, "seq": -1},
+        ):
+            with self.subTest(payload=payload):
+                self.assertEqual(self.client.post("/api/card/preview", json=payload).status_code, 422)
+
+    def test_card_render_jobs_paths_dims_and_file_route(self) -> None:
+        upload = self._upload("Brand Mark.png", _card_logo_image())
+        res = self.client.post(
+            "/api/card/render",
+            json={
+                "logo_token": upload["token"],
+                "look": {"aspect": "portrait", "bg_type": "transparent", "format": "png", "stem": "mark"},
+                "resolution": "1080p",
+            },
+        )
+        self.assertEqual(res.status_code, 200, res.text)
+        job = self._wait_job(self.client, res.json()["job_id"])
+        self.assertEqual(job["status"], "done", job)
+        self.assertEqual(job["kind"], "card_render")
+        result = job["result"]
+        expected = self.output.resolve() / "cards" / "uploads" / "mark_1080p.png"
+        self.assertEqual(result["path"], str(expected))
+        self.assertEqual(result["relative_path"], "cards/uploads/mark_1080p.png")
+        self.assertEqual(result["file_name"], "mark_1080p.png")
+        self.assertEqual((result["format"], result["resolution"]), ("png", "1080p"))
+        self.assertEqual((result["width"], result["height"]), (1080, 1920))
+        self.assertEqual(result["bytes"], expected.stat().st_size)
+        self.assertEqual((result["logo_name"], result["logo_slug"]), ("Brand Mark.png", "uploads"))
+        self.assertEqual((result["aspect"], result["bg_spec"]), ("portrait", "transparent"))
+        self.assertEqual(result["logo_bounds"]["canvas"], {"width": 1080, "height": 1920})
+        with Image.open(expected) as img:
+            self.assertEqual((img.format, img.mode, img.size), ("PNG", "RGBA", (1080, 1920)))
+            self.assertEqual(img.getpixel((0, 0))[3], 0)
+            self.assertEqual(img.getpixel((540, 960))[3], 255)
+
+        inline = self.client.get(f"/api/jobs/{job['id']}/file")
+        self.assertEqual(inline.status_code, 200)
+        self.assertEqual(inline.headers["content-type"], "image/png")
+        self.assertNotIn("attachment", inline.headers.get("content-disposition", ""))
+        self.assertEqual(inline.content, expected.read_bytes())
+        download = self.client.get(f"/api/jobs/{job['id']}/file", params={"download": "true"})
+        self.assertEqual(download.status_code, 200)
+        self.assertIn("attachment", download.headers["content-disposition"])
+        self.assertIn("mark_1080p.png", download.headers["content-disposition"])
+        self.assertEqual(self.client.get("/api/jobs/missing/file").status_code, 404)
+
+        # 4K JPEG from a library brand with a custom stem and free placement.
+        look = {
+            "aspect": "landscape",
+            "bg_type": "linear",
+            "linear_from": "#101820",
+            "linear_to": "#405060",
+            "linear_angle": 90,
+            "format": "jpg",
+            "jpeg_quality": 88,
+            "stem": "a24_still",
+            "offset_x": 120,
+            "offset_y": -45,
+            "scale": 1.1,
+        }
+        res2 = self.client.post(
+            "/api/card/render",
+            json={"logo_ref": self.A24_COLOR, "look": look, "resolution": "4k"},
+        )
+        self.assertEqual(res2.status_code, 200, res2.text)
+        job2 = self._wait_job(self.client, res2.json()["job_id"], timeout=60.0)
+        self.assertEqual(job2["status"], "done", job2)
+        result2 = job2["result"]
+        expected2 = self.output.resolve() / "cards" / "companies-41077-a24" / "a24_still_4k.jpg"
+        self.assertEqual(result2["path"], str(expected2))
+        self.assertEqual(result2["relative_path"], "cards/companies-41077-a24/a24_still_4k.jpg")
+        self.assertEqual((result2["logo_name"], result2["logo_slug"]), ("A24", "companies-41077-a24"))
+        self.assertEqual((result2["format"], result2["resolution"]), ("jpg", "4k"))
+        self.assertEqual((result2["width"], result2["height"]), (3840, 2160))
+        self.assertEqual(result2["bytes"], expected2.stat().st_size)
+        self.assertEqual(result2["bg_spec"], "linear:101820:405060:90")
+        self.assertEqual(result2["logo_bounds"]["canvas"], {"width": 3840, "height": 2160})
+        self.assertGreater(result2["logo_bounds"]["px"]["x"], 1920 - result2["logo_bounds"]["px"]["w"] // 2)
+        with Image.open(expected2) as img:
+            self.assertEqual((img.format, img.mode, img.size), ("JPEG", "RGB", (3840, 2160)))
+        inline2 = self.client.get(f"/api/jobs/{job2['id']}/file")
+        self.assertEqual(inline2.status_code, 200)
+        self.assertEqual(inline2.headers["content-type"], "image/jpeg")
+
+        # Invalid render requests never queue a job or write outside the output folder.
+        before = sorted(p.relative_to(self.output).as_posix() for p in self.output.rglob("*") if p.is_file())
+        for payload, status in (
+            ({"logo_ref": self.A24_COLOR, "look": {"bg_type": "transparent", "format": "jpg"}}, 422),
+            ({"logo_ref": self.A24_COLOR, "look": {"aspect": "square", "stem": "../escape"}}, 422),
+            ({"logo_ref": self.A24_COLOR, "look": {"aspect": "square"}, "resolution": "8k"}, 422),
+            ({"logo_ref": self.A24_COLOR, "logo_token": upload["token"], "look": {"aspect": "square"}}, 422),
+            ({"look": {"aspect": "square"}}, 422),
+            ({"logo_ref": "networks/213-netflix/logos/color/missing.png", "look": {"aspect": "square"}}, 404),
+            ({"logo_token": "0" * 20, "look": {"aspect": "square"}}, 404),
+        ):
+            with self.subTest(payload=payload):
+                self.assertEqual(self.client.post("/api/card/render", json=payload).status_code, status)
+        after = sorted(p.relative_to(self.output).as_posix() for p in self.output.rglob("*") if p.is_file())
+        self.assertEqual(before, after)
+        self.assertFalse((self.root / "escape_1080p.png").exists())
+
+    def test_card_recipe_api_roundtrip_and_validation(self) -> None:
+        look = {
+            "aspect": "portrait",
+            "bg_type": "solid",
+            "solid_color": "#ABCdef",
+            "format": "jpg",
+            "jpeg_quality": 90,
+            "stem": "portrait_mark",
+            "offset_x": 40,
+            "offset_y": -25,
+            "scale": 1.2,
+        }
+        saved = self.client.post("/api/card-recipes", json={"name": "  Portrait   Smoke ", "look": look})
+        self.assertEqual(saved.status_code, 200, saved.text)
+        body = saved.json()
+        recipe = body["recipe"]
+        self.assertEqual(recipe["id"], "portrait-smoke")
+        self.assertEqual(recipe["name"], "Portrait Smoke")
+        self.assertFalse(recipe["overwritten"])
+        self.assertEqual(recipe["bg_spec"], "abcdef")
+        self.assertEqual(recipe["look"]["solid_color"], "#abcdef")
+        self.assertEqual(recipe["look"]["aspect"], "portrait")
+        self.assertEqual([row["id"] for row in body["recipes"]], ["portrait-smoke"])
+        path = self.recipes / "cards" / "portrait-smoke.json"
+        self.assertTrue(path.is_file())
+        stored = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(stored["name"], "Portrait Smoke")
+        self.assertEqual(stored["look"]["bg_type"], "solid")
+        self.assertEqual(stored["look"]["solid_color"], "#abcdef")
+        library = self.client.get("/api/cards/library").json()
+        self.assertEqual([row["id"] for row in library["recipes"]], ["portrait-smoke"])
+        self.assertEqual(library["recipes"][0]["bg_spec"], "abcdef")
+
+        updated = self.client.post(
+            "/api/card-recipes", json={"name": "Portrait Smoke", "look": {**look, "offset_x": -60}}
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertTrue(updated.json()["recipe"]["overwritten"])
+        self.assertEqual(updated.json()["recipe"]["look"]["offset_x"], -60)
+        listed = self.client.get("/api/card-recipes")
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual([row["id"] for row in listed.json()["recipes"]], ["portrait-smoke"])
+        self.assertEqual(listed.json()["recipes"][0]["bg_spec"], "abcdef")
+
+        for payload, status in (
+            ({"name": "!!!", "look": look}, 400),
+            ({"name": "   ", "look": look}, 422),
+            ({"name": "x" * 61, "look": look}, 422),
+            ({"name": "ok", "look": {**look, "aspect": "tall"}}, 422),
+            ({"name": "ok", "look": {"bg_type": "transparent", "format": "jpg"}}, 422),
+            ({"name": "ok", "look": {**look, "solid_color": "nope"}}, 422),
+            ({"name": "ok", "look": {**look, "stem": "../escape"}}, 422),
+            ({"name": "ok", "look": {**look, "unknown": True}}, 422),
+        ):
+            with self.subTest(payload=payload):
+                self.assertEqual(self.client.post("/api/card-recipes", json=payload).status_code, status)
+        self.assertEqual([p.name for p in (self.recipes / "cards").iterdir()], ["portrait-smoke.json"])
+
+        deleted = self.client.delete("/api/card-recipes/portrait-smoke")
+        self.assertEqual(deleted.status_code, 200)
+        self.assertEqual(deleted.json()["deleted"], "portrait-smoke")
+        self.assertEqual(deleted.json()["recipes"], [])
+        self.assertFalse(path.exists())
+        self.assertEqual(self.client.delete("/api/card-recipes/portrait-smoke").status_code, 404)
+        self.assertEqual(self.client.delete("/api/card-recipes/Bad_ID").status_code, 400)
+        self.assertEqual(self.client.delete("/api/card-recipes/.hidden").status_code, 400)
 
 
 if __name__ == "__main__":

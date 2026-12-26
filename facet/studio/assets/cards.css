@@ -1,0 +1,950 @@
+/* ==========================================================================
+   Facet Studio — logo card workbench
+   Sits on top of studio.css: same darkroom shell, new three-column card mode.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Header mode switch
+   -------------------------------------------------------------------------- */
+
+.mode-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #0a0d12;
+}
+
+.mode-switch button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.mode-switch button:hover {
+  color: var(--paper);
+}
+
+.mode-switch button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.mode-short {
+  display: none;
+}
+
+.card-only {
+  display: none;
+}
+
+.studio-shell[data-mode="cards"] .card-only {
+  display: inline-flex;
+}
+
+.studio-shell[data-mode="cards"] .backdrop-only {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Card workbench shell
+   -------------------------------------------------------------------------- */
+
+.card-workbench .rail-source {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.card-workbench .panel-block {
+  padding-top: 18px;
+  padding-bottom: 20px;
+}
+
+/* --------------------------------------------------------------------------
+   Current logo + upload
+   -------------------------------------------------------------------------- */
+
+.logo-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel-2);
+}
+
+.logo-current-tile {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #0a0c11;
+}
+
+.logo-current-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 8px 6px;
+  object-fit: contain;
+}
+
+.logo-current {
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.logo-current.is-dropping {
+  border-color: rgba(255, 176, 58, 0.7);
+  background: var(--amber-tint);
+}
+
+.logo-current-empty {
+  color: var(--muted-2);
+  width: 20px;
+  height: 20px;
+}
+
+.logo-current-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.logo-current-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.logo-current-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.upload-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 13px;
+}
+
+.upload-btn {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 11.5px;
+}
+
+.upload-note {
+  color: var(--muted-2);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.upload-btn.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.logo-search {
+  position: relative;
+  margin-bottom: 9px;
+}
+
+.logo-search .icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.logo-search input {
+  padding-left: 32px;
+}
+
+.card-cat-seg {
+  margin-bottom: 10px;
+}
+
+.card-cat-seg button {
+  min-height: 27px;
+  padding: 0 6px;
+  font-size: 10.5px;
+}
+
+/* --------------------------------------------------------------------------
+   Logo library accordion
+   -------------------------------------------------------------------------- */
+
+.logo-library {
+  display: grid;
+  gap: 5px;
+  max-height: 316px;
+  margin-top: 10px;
+  padding-right: 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.logo-library::-webkit-scrollbar {
+  width: 7px;
+}
+
+.logo-library::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: var(--line-strong);
+}
+
+.logo-library-empty {
+  margin: 0;
+  padding: 10px 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.logo-brand {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #0c0f15;
+  overflow: hidden;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.logo-brand.is-open {
+  border-color: var(--line-strong);
+  background: var(--panel-2);
+}
+
+.logo-brand-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.logo-brand-head:hover {
+  background: rgba(239, 233, 220, 0.04);
+}
+
+.logo-brand-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted-2);
+}
+
+.logo-brand[data-category="networks"] .logo-brand-dot {
+  background: var(--amber);
+}
+
+.logo-brand[data-category="companies"] .logo-brand-dot {
+  background: var(--teal);
+}
+
+.logo-brand-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.logo-brand-count {
+  flex: 0 0 auto;
+  color: var(--muted-2);
+  font-family: var(--mono);
+  font-size: 9.5px;
+}
+
+.logo-brand-chevron {
+  flex: 0 0 auto;
+  color: var(--muted);
+  transition: transform 0.16s ease;
+}
+
+.logo-brand.is-open .logo-brand-chevron {
+  transform: rotate(180deg);
+  color: var(--amber);
+}
+
+.logo-brand-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 2px 8px 9px;
+}
+
+.logo-tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  padding: 0 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0a0d12;
+  overflow: hidden;
+  text-align: left;
+  transition: border-color 0.16s ease, transform 0.16s var(--ease), background 0.16s ease;
+}
+
+.logo-tile:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+
+.logo-tile.is-active {
+  border-color: rgba(255, 176, 58, 0.65);
+  background: var(--amber-tint);
+}
+
+.logo-tile-img {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  padding: 7px;
+  background:
+    radial-gradient(80px 40px at 50% 45%, rgba(239, 233, 220, 0.05), transparent 75%),
+    #12161e;
+}
+
+.logo-tile[data-variant="white"] .logo-tile-img {
+  background:
+    radial-gradient(80px 40px at 50% 45%, rgba(239, 233, 220, 0.07), transparent 75%),
+    #181c24;
+}
+
+.logo-tile-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.logo-tile[data-variant="white"] .logo-tile-img img {
+  filter: brightness(1.04);
+}
+
+.logo-tile-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logo-tile.is-active .logo-tile-label {
+  color: var(--paper);
+}
+
+.logo-tile-hotfix {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.logo-brand-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 4px 2px 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+/* Uploaded logos block */
+.logo-uploads {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 9px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  background: rgba(14, 17, 23, 0.6);
+}
+
+.logo-uploads-title {
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   Starting looks and saved card looks
+   -------------------------------------------------------------------------- */
+
+.card-look-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.card-look {
+  display: grid;
+  gap: 4px;
+  padding: 7px 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0c0f15;
+  text-align: left;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s var(--ease);
+}
+
+.card-look:hover {
+  border-color: var(--line-strong);
+  background: var(--panel-2);
+  transform: translateY(-1px);
+}
+
+.card-look.is-active {
+  border-color: rgba(255, 176, 58, 0.62);
+  background: var(--amber-tint);
+}
+
+.card-look-swatch {
+  display: block;
+  height: 42px;
+  border: 1px solid rgba(239, 233, 220, 0.12);
+  border-radius: 6px;
+  background-color: #0a0d12;
+  background-size: cover;
+}
+
+.card-look-swatch.is-checker {
+  background-color: #14171d;
+  background-image:
+    linear-gradient(45deg, #1e232d 25%, transparent 25%),
+    linear-gradient(-45deg, #1e232d 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1e232d 75%),
+    linear-gradient(-45deg, transparent 75%, #1e232d 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+}
+
+.card-look-name {
+  color: var(--paper-dim);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.card-look.is-active .card-look-name {
+  color: var(--paper);
+}
+
+.card-look-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.3;
+}
+
+.card-recipe-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Card stage
+   -------------------------------------------------------------------------- */
+
+.card-stage {
+  padding-bottom: 12px;
+}
+
+.card-stage .stage-viewport {
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0 12px;
+  overflow: hidden;
+}
+
+.card-frame {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--frame-w, 100%);
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: var(--card-ratio, 16 / 9);
+  overflow: hidden;
+  border: 1px solid rgba(239, 233, 220, 0.17);
+  border-radius: 6px;
+  background: #0a0c11;
+  box-shadow:
+    0 30px 76px -26px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.25s ease;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.card-frame.is-empty {
+  border-style: dashed;
+  border-color: rgba(239, 233, 220, 0.19);
+  background:
+    radial-gradient(620px 360px at 50% 46%, rgba(255, 176, 58, 0.055), transparent 70%),
+    rgba(10, 12, 17, 0.72);
+  box-shadow: 0 24px 60px -34px rgba(0, 0, 0, 0.8);
+  touch-action: auto;
+  user-select: auto;
+}
+
+.card-frame.has-image {
+  border-color: rgba(239, 233, 220, 0.22);
+}
+
+.card-frame.is-transparent {
+  background: #14171d;
+}
+
+.card-checker {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: #14171d;
+  background-image:
+    linear-gradient(45deg, #1c212b 25%, transparent 25%),
+    linear-gradient(-45deg, #1c212b 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1c212b 75%),
+    linear-gradient(-45deg, transparent 75%, #1c212b 75%);
+  background-size: 22px 22px;
+  background-position: 0 0, 0 11px, 11px -11px, -11px 0;
+}
+
+#card-preview-img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transition: opacity 0.15s ease;
+}
+
+.card-frame.is-refreshing #card-preview-img {
+  opacity: 0.82;
+}
+
+.card-frame.is-empty #card-preview-img {
+  display: none;
+}
+
+.card-empty {
+  z-index: 2;
+}
+
+.card-empty .empty-copy p {
+  max-width: 44ch;
+}
+
+/* Guides */
+.card-guides {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.card-margin-box {
+  position: absolute;
+  border: 1px dashed rgba(239, 233, 220, 0.3);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.card-center-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 17px;
+  height: 17px;
+  margin: -8.5px 0 0 -8.5px;
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.card-center-mark::before,
+.card-center-mark::after {
+  content: "";
+  position: absolute;
+  background: rgba(239, 233, 220, 0.7);
+}
+
+.card-center-mark::before {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+}
+
+.card-center-mark::after {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  margin-top: -0.5px;
+}
+
+.card-logo-box {
+  position: absolute;
+  z-index: 4;
+  min-width: 12px;
+  min-height: 12px;
+  border: 1.5px solid var(--amber);
+  border-radius: 3px;
+  background: rgba(255, 176, 58, 0.05);
+  box-shadow: 0 0 0 1px rgba(8, 10, 14, 0.55), 0 0 22px rgba(255, 176, 58, 0.14);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-logo-box:hover {
+  background: rgba(255, 176, 58, 0.09);
+}
+
+.card-logo-box:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.card-logo-box.is-dragging {
+  cursor: grabbing;
+  background: rgba(255, 176, 58, 0.12);
+  box-shadow: 0 0 0 1px rgba(8, 10, 14, 0.55), 0 0 0 4px rgba(255, 176, 58, 0.16);
+  transition: none;
+}
+
+.card-logo-box .corner {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--ink);
+  border-radius: 1.5px;
+  background: var(--amber);
+}
+
+.card-logo-box .corner.tl { left: -4px; top: -4px; }
+.card-logo-box .corner.tr { right: -4px; top: -4px; }
+.card-logo-box .corner.bl { left: -4px; bottom: -4px; }
+.card-logo-box .corner.br { right: -4px; bottom: -4px; }
+
+.card-logo-tag {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(8, 10, 14, 0.78);
+  color: var(--amber-2);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.03em;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.card-logo-box:hover .card-logo-tag,
+.card-logo-box:focus-visible .card-logo-tag,
+.card-logo-box.is-dragging .card-logo-tag {
+  opacity: 1;
+}
+
+.card-frame.is-dragging .card-logo-tag {
+  opacity: 0;
+}
+
+/* Loading / error overlay sits above guides */
+.card-frame .frame-loading {
+  z-index: 6;
+}
+
+.card-frame .frame-loading.is-error #card-frame-loading-text {
+  max-width: 38ch;
+  line-height: 1.5;
+}
+
+/* Stage footer bits */
+#card-status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Controls rail additions
+   -------------------------------------------------------------------------- */
+
+.seg-bg button {
+  padding: 0 4px;
+  font-size: 10.5px;
+}
+
+.color-stack {
+  display: grid;
+  gap: 9px;
+}
+
+.color-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.color-field-label {
+  color: var(--paper-dim);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.color-field-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+
+.color-field-tools input[type="color"] {
+  width: 26px;
+  height: 26px;
+}
+
+.color-hex {
+  width: 82px !important;
+  min-height: 30px !important;
+  height: 30px;
+  padding: 0 7px !important;
+  font-family: var(--mono);
+  font-size: 10.5px !important;
+  text-transform: lowercase;
+}
+
+.color-subhead {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.card-spec-line {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: var(--muted-2);
+}
+
+.card-tweak {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 11px;
+  border-top: 1px dashed var(--line);
+}
+
+.btn-small {
+  min-height: 30px;
+  padding: 0 11px;
+  font-size: 11.5px;
+}
+
+.card-text-action {
+  justify-self: start;
+}
+
+.card-copy-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.card-stem-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* Disabled look while no logo is selected */
+.card-controls-idle .group-body,
+.card-controls-idle .controls-foot {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Result dialog transparent treatment
+   -------------------------------------------------------------------------- */
+
+.card-result-media.is-transparent {
+  background-color: #0d1016;
+  background-image:
+    radial-gradient(500px 300px at 50% 50%, rgba(255, 176, 58, 0.06), transparent 70%),
+    linear-gradient(45deg, #151922 25%, transparent 25%),
+    linear-gradient(-45deg, #151922 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #151922 75%),
+    linear-gradient(-45deg, transparent 75%, #151922 75%);
+  background-size: auto, 20px 20px, 20px 20px, 20px 20px, 20px 20px;
+  background-position: 0 0, 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1240px) {
+  .mode-switch button {
+    padding: 0 11px;
+  }
+}
+
+@media (max-width: 1060px) {
+  .card-stage .stage-viewport {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 0 12px;
+    overflow: visible;
+  }
+
+  .card-frame {
+    width: var(--frame-w, 100%) !important;
+    max-width: 100%;
+  }
+
+  .card-frame.is-empty {
+    aspect-ratio: var(--card-ratio, 16 / 9);
+    min-height: 0;
+  }
+
+  .logo-library {
+    max-height: 360px;
+  }
+
+  .card-look-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 760px;
+  }
+
+  .card-workbench .logo-current,
+  .card-workbench .upload-row,
+  .card-workbench .logo-search {
+    max-width: 760px;
+  }
+}
+
+@media (max-width: 720px) {
+  .mode-long {
+    display: none;
+  }
+
+  .mode-short {
+    display: inline;
+  }
+
+  .mode-switch {
+    padding: 2px;
+    gap: 1px;
+  }
+
+  .mode-switch button {
+    min-height: 28px;
+    padding: 0 9px;
+    font-size: 10.5px;
+  }
+
+  #card-reset-look {
+    padding: 0 9px;
+    min-width: 36px;
+  }
+
+  #card-reset-look span {
+    display: none;
+  }
+
+  .card-look-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .card-frame {
+    width: 100% !important;
+  }
+
+  .card-logo-tag {
+    display: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .brand-tag {
+    display: none;
+  }
+
+  .mode-switch button {
+    padding: 0 8px;
+  }
+}

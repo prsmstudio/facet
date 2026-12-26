@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from ..cards import CardLook, normalize_hex
 from ..config import Preset
 
 AccentChannel = Annotated[int, Field(ge=0, le=255)]
@@ -155,3 +156,129 @@ class RecipeRequest(BaseModel):
         if not value:
             raise ValueError("name cannot be blank")
         return value
+
+
+CARD_COLOR_FIELDS = (
+    "solid_color",
+    "linear_from",
+    "linear_to",
+    "radial_core",
+    "radial_outer",
+    "dual_core1",
+    "dual_core2",
+    "dual_outer",
+)
+
+
+class CardLookModel(BaseModel):
+    """Logo card look - mirrors :class:`facet.cards.CardLook`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    aspect: Literal["landscape", "square", "portrait"] = "landscape"
+    bg_type: Literal["transparent", "solid", "linear", "radial", "dual"] = "linear"
+
+    solid_color: str = "#151515"
+
+    linear_from: str = "#151515"
+    linear_to: str = "#282828"
+    linear_angle: float = Field(default=45.0, ge=-360.0, le=360.0)
+
+    radial_core: str = "#24242c"
+    radial_outer: str = "#0f0f13"
+    radial_cx: float = Field(default=0.35, ge=0.0, le=1.0)
+    radial_cy: float = Field(default=0.35, ge=0.0, le=1.0)
+
+    dual_core1: str = "#2d1d2d"
+    dual_core2: str = "#231a3a"
+    dual_outer: str = "#0e0914"
+    dual_cx1: float = Field(default=0.3, ge=0.0, le=1.0)
+    dual_cy1: float = Field(default=0.5, ge=0.0, le=1.0)
+    dual_cx2: float = Field(default=0.7, ge=0.0, le=1.0)
+    dual_cy2: float = Field(default=0.5, ge=0.0, le=1.0)
+
+    margin: int = Field(default=240, ge=0, le=900)
+    scale: float = Field(default=1.0, ge=0.05, le=4.0)
+    offset_x: float = Field(default=0.0, ge=-1200.0, le=1200.0)
+    offset_y: float = Field(default=0.0, ge=-1200.0, le=1200.0)
+    crop: bool = True
+    opacity: float = Field(default=1.0, ge=0.0, le=1.0)
+
+    format: Literal["png", "jpg"] = "png"
+    jpeg_quality: int = Field(default=95, ge=60, le=100)
+    stem: str = Field(default="logo_card", pattern=r"^[a-z0-9][a-z0-9_-]{0,48}$")
+
+    @field_validator(*CARD_COLOR_FIELDS, mode="before")
+    @classmethod
+    def _normalize_colors(cls, value: Any) -> str:
+        return normalize_hex(str(value))
+
+    @field_validator("format", mode="before")
+    @classmethod
+    def _normalize_card_format(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            ext = value.strip().lower().lstrip(".")
+            return "jpg" if ext in ("jpeg", "jpg") else ext
+        return value
+
+    @field_validator("stem", mode="before")
+    @classmethod
+    def _normalize_stem(cls, value: Any) -> str:
+        text = str(value or "").strip().lower()
+        return text or "logo_card"
+
+    @model_validator(mode="after")
+    def _validate_background_format(self) -> "CardLookModel":
+        if self.bg_type == "transparent" and self.format == "jpg":
+            raise ValueError("Transparent cards must be saved as PNG - choose PNG or add a background")
+        return self
+
+    def to_look(self) -> CardLook:
+        return CardLook.from_dict(self.model_dump())
+
+
+class CardRequestBase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    logo_ref: str | None = Field(default=None, max_length=300)
+    logo_token: str | None = Field(default=None, max_length=64)
+    look: CardLookModel
+
+    @model_validator(mode="after")
+    def _exactly_one_logo(self) -> "CardRequestBase":
+        has_ref = bool(self.logo_ref and self.logo_ref.strip())
+        has_token = bool(self.logo_token and self.logo_token.strip())
+        if has_ref == has_token:
+            raise ValueError("Provide either logo_ref or logo_token")
+        return self
+
+
+class CardPreviewRequest(CardRequestBase):
+    client_id: str = Field(default="card", min_length=1, max_length=120)
+    seq: int = Field(default=0, ge=0)
+
+
+class CardRenderRequest(CardRequestBase):
+    resolution: Literal["1080p", "4k"] = "1080p"
+
+
+class CardRecipeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=60)
+    look: CardLookModel
+
+    @field_validator("name")
+    @classmethod
+    def _strip_card_recipe_name(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("name cannot be blank")
+        return value
+
+
+class CardUploadRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    filename: str = Field(default="logo.png", max_length=160)
+    data: str = Field(min_length=1, max_length=40_000_000)

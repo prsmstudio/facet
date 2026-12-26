@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/studio.css">
+  <link rel="stylesheet" href="/assets/cards.css">
 </head>
 <body>
   <a class="skip-link" href="#stage">Skip to preview</a>
@@ -31,12 +32,15 @@
       <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="2.6"/></symbol>
       <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 9 5 5 5-5"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 19h14"/></symbol>
+      <symbol id="i-center" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 15.5h4M7 12h7"/></symbol>
     </defs>
   </svg>
 
   <div class="grain-fixed" aria-hidden="true"></div>
 
-  <div class="studio-shell">
+  <div class="studio-shell" id="studio-shell" data-mode="backdrops">
     <header class="studio-header">
       <div class="brand" aria-label="Facet Studio">
         <svg class="mark" viewBox="0 0 30000 30000" aria-hidden="true">
@@ -46,20 +50,30 @@
         <span class="brand-word">Facet</span>
         <span class="brand-tag">Studio</span>
       </div>
+      <nav class="mode-switch" id="mode-switch" role="group" aria-label="Studio mode">
+        <button type="button" data-mode="backdrops" aria-pressed="true" title="Backdrop wall generator"><span class="mode-long">Backdrops</span><span class="mode-short">Walls</span></button>
+        <button type="button" data-mode="cards" aria-pressed="false" title="Logo cards for networks and studios"><span class="mode-long">Logo cards</span><span class="mode-short">Cards</span></button>
+      </nav>
       <div class="header-mid">
         <span class="local-chip"><svg class="icon icon-sm"><use href="#i-lock"></use></svg><span>Local workbench · keys stay on this machine</span></span>
       </div>
       <div class="header-actions">
-        <button id="reset-look" class="btn btn-quiet" type="button" title="Return to the default mixed / angled look">
+        <button id="reset-look" class="btn btn-quiet backdrop-only" type="button" title="Return to the default mixed / angled look">
           <svg class="icon icon-sm"><use href="#i-reset"></use></svg><span>Reset look</span>
         </button>
-        <button id="save-look" class="btn btn-outline" type="button">
+        <button id="save-look" class="btn btn-outline backdrop-only" type="button">
+          <svg class="icon icon-sm"><use href="#i-save"></use></svg><span>Save look</span>
+        </button>
+        <button id="card-reset-look" class="btn btn-quiet card-only" type="button" title="Reset the card to the default look">
+          <svg class="icon icon-sm"><use href="#i-reset"></use></svg><span>Reset card</span>
+        </button>
+        <button id="card-save-look" class="btn btn-outline card-only" type="button">
           <svg class="icon icon-sm"><use href="#i-save"></use></svg><span>Save look</span>
         </button>
       </div>
     </header>
 
-    <div class="workbench">
+    <div class="workbench" id="backdrops-workbench">
       <!-- ============================= SOURCE ============================= -->
       <aside class="rail rail-source" aria-label="Source and looks">
         <section class="panel-block" id="source-block">
@@ -377,6 +391,246 @@
         </div>
       </aside>
     </div>
+
+    <!-- ============================ LOGO CARDS ============================ -->
+    <div class="workbench card-workbench" id="card-workbench" hidden>
+      <aside class="rail rail-source" aria-label="Logo library and card looks">
+        <section class="panel-block">
+          <div class="block-head">
+            <h2 class="serif">Logo</h2>
+            <p class="block-lede">Pick a brand logo from the local collections, or upload your own.</p>
+          </div>
+
+          <div class="logo-current" id="card-logo-current">
+            <div class="logo-current-tile">
+              <img id="card-logo-current-img" alt="" hidden>
+              <svg class="icon logo-current-empty" aria-hidden="true"><use href="#i-card"></use></svg>
+            </div>
+            <div class="logo-current-copy">
+              <span class="logo-current-name" id="card-logo-current-name">No logo selected</span>
+              <span class="logo-current-meta" id="card-logo-current-meta">Choose one below or upload</span>
+            </div>
+          </div>
+
+          <div class="upload-row">
+            <input id="card-upload-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            <button id="card-upload-btn" class="btn btn-outline upload-btn" type="button">
+              <svg class="icon icon-sm"><use href="#i-upload"></use></svg><span>Upload logo</span>
+            </button>
+            <span id="card-upload-note" class="upload-note">PNG · transparent works best</span>
+          </div>
+
+          <div class="search-box logo-search">
+            <svg class="icon icon-sm"><use href="#i-search"></use></svg>
+            <input id="card-logo-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search brands…" aria-label="Search brands">
+          </div>
+          <div class="seg card-cat-seg" id="card-logo-category" role="group" aria-label="Logo category">
+            <button type="button" data-category="all" class="is-active" aria-pressed="true">All</button>
+            <button type="button" data-category="networks" aria-pressed="false">Networks</button>
+            <button type="button" data-category="companies" aria-pressed="false">Companies</button>
+          </div>
+          <div id="card-logo-list" class="logo-library" aria-label="Brand logo library"></div>
+          <p id="card-library-status" class="hint" hidden></p>
+        </section>
+
+        <section class="panel-block looks-block">
+          <div class="block-head">
+            <h2 class="serif">Starting looks</h2>
+            <p class="block-lede">Backgrounds from the shipped wallpaper cards. Every value stays editable.</p>
+          </div>
+          <div id="card-look-grid" class="card-look-grid"></div>
+          <div class="saved-head">
+            <h3>Saved card looks</h3>
+            <span id="card-saved-count" class="saved-count"></span>
+          </div>
+          <div id="card-recipe-list" class="recipe-list"></div>
+        </section>
+      </aside>
+
+      <main class="stage card-stage" id="card-stage">
+        <div class="stage-bar">
+          <div class="stage-heading">
+            <p class="stage-kicker" id="card-stage-kicker">Logo card</p>
+            <h1 id="card-stage-title">Untitled card</h1>
+          </div>
+          <div class="stage-tools">
+            <button id="card-center-btn" class="tool-btn" type="button" title="Snap the logo back to the geometric centre">
+              <svg class="icon icon-sm"><use href="#i-center"></use></svg><span>Centre</span>
+            </button>
+            <button id="card-guides-toggle" class="tool-btn" type="button" aria-pressed="true" title="Show the logo bounds, centre mark and safe margin">
+              <svg class="icon icon-sm"><use href="#i-eye"></use></svg><span>Guides</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-viewport" id="card-stage-viewport">
+          <div class="card-frame is-empty" id="card-frame">
+            <div class="card-checker" id="card-checker" aria-hidden="true" hidden></div>
+            <img id="card-preview-img" alt="" hidden draggable="false">
+            <div class="card-guides" id="card-guides" hidden>
+              <div class="card-margin-box" id="card-margin-box" aria-hidden="true"></div>
+              <div class="card-center-mark" id="card-center-mark" aria-hidden="true"></div>
+              <div class="card-logo-box" id="card-logo-box" tabindex="0" role="group" aria-label="Logo position. Drag to move, or use arrow keys to nudge." hidden>
+                <span class="card-logo-tag">Drag to place</span>
+                <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              </div>
+            </div>
+            <div class="frame-loading" id="card-frame-loading" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="card-frame-loading-text">Rendering card preview…</span>
+            </div>
+            <div class="empty-state card-empty" id="card-empty-state">
+              <svg class="mark mark-xl" viewBox="0 0 30000 30000" aria-hidden="true">
+                <path class="mark-grid" d="M20292.48 0.53l0 307.4 307.4 -307.4 70.7 0 35.35 35.35 -413.45 413.45 0 2568.07 3016.87 -3016.87 70.72 0 35.34 35.34 -3122.93 3122.93 0 5856.29 9700.39 0 0 100 -9700.39 0 0 1762.76 9700.39 0 0 100 -9700.39 0 0 3032.83 9700.39 0 0 100 -9700.39 0 0 1762.77 9700.39 0 0 100 -9700.39 0 0 4901.07 9700.39 0 0 100 -9700.39 0 0 9026.01 -100 0 0 -9026.01 -10399.2 0 0 9026.01 -100 0 0 -9026.01 -7216.51 0 -2448.55 2448.55 -35.35 -35.35 0 -70.7 2342.5 -2342.5 -2342.5 0 0 -100 2442.5 0 4901.07 -4901.07 -2568.08 0 -4775.49 4775.49 0 -141.4 4634.09 -4634.09 -4634.09 0 0 -100 4734.09 0 1762.77 -1762.77 -6496.86 0 0 -100 6596.86 0 3032.83 -3032.83 -9629.69 0 0 -100 9700.41 0 0 -1762.76 -9700.41 0 0 -100 9700.41 0 0 -9014.56 100 0 0 9014.56 1792.04 0 8607.16 -8607.16 0 -407.4 100 0zm-100 20873.99l0 -4901.07 -10399.2 0 0 4901.07 10399.2 0zm-10499.2 0l0 -4901.07 -2215.44 0 -4901.07 4901.07 7116.51 0zm100 -11759.43l0 1692.04 1692.04 -1692.04 -1692.04 0zm10399.2 0l-5856.28 0 -1762.76 1762.76 7619.04 0 0 -1762.76zm-5997.68 0l-2568.08 0 -1762.76 1762.76 2568.08 0 1762.76 -1762.76zm-2468.08 -100l2568.08 0 5897.68 -5897.69 0 -2568.07 -8465.76 8465.76zm2709.48 0l5756.28 0 0 -5756.29 -5756.28 5756.29zm5756.28 1962.76l-7719.04 0 -2680.16 2680.16 0 352.67 10399.2 0 0 -3032.83zm-7860.44 0l-2538.76 0 0 2538.76 2538.76 -2538.76zm7860.44 3132.83l-10399.2 0 0 1762.77 10399.2 0 0 -1762.77zm-10499.2 0l-352.67 0 -1762.77 1762.77 2115.44 0 0 -1762.77zm-494.07 0l-2568.08 0 -1762.77 1762.77 2568.08 0 1762.77 -1762.77zm-2468.08 -100l2568.08 0 394.07 -394.07 0 -2568.08 -2962.15 2962.15zm2709.48 0l252.67 0 0 -252.67 -252.67 252.67z"/>
+                <polygon class="mark-f" points="20242.48,10927.85 20242.48,9065.09 11606.02,9065.09 9743.26,10927.85 9743.26,20919.04 11944.71,20935.97 11944.71,15923.45 20242.48,15923.45 20242.48,14060.68 11944.71,14060.68 11944.71,11435.88 12452.74,10927.85 "/>
+              </svg>
+              <div class="empty-copy">
+                <h2 class="serif">Pick a logo to set the card.</h2>
+                <p>Choose a brand from the local library or upload your own. Then drag the logo anywhere on the card and shape the background.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-foot">
+          <div class="preview-state" aria-live="polite">
+            <span class="status-dot" id="card-status-dot"></span>
+            <span id="card-status-text">Waiting for a logo</span>
+          </div>
+          <div class="stage-stats" id="card-stage-stats"></div>
+        </div>
+      </main>
+
+      <aside class="rail rail-controls" aria-label="Card controls">
+        <div class="controls-scroll" id="card-controls-scroll">
+          <details class="group" open>
+            <summary>
+              <span class="group-title"><span class="serif">Shape</span></span>
+              <span class="group-note">Canvas proportions</span>
+              <svg class="icon icon-sm group-chevron"><use href="#i-chevron"></use></svg>
+            </summary>
+            <div class="group-body">
+              <div class="field">
+                <span class="field-label">Card shape</span>
+                <div class="seg" id="card-aspect-picker" role="group" aria-label="Card shape">
+                  <button type="button" data-aspect="landscape">Landscape</button>
+                  <button type="button" data-aspect="square">Square</button>
+                  <button type="button" data-aspect="portrait">Portrait</button>
+                </div>
+                <p class="field-hint" id="card-aspect-hint">16:9 · 1920 × 1080 px</p>
+              </div>
+            </div>
+          </details>
+
+          <details class="group" open>
+            <summary>
+              <span class="group-title"><span class="serif">Background</span></span>
+              <span class="group-note">The stage wash behind the logo</span>
+              <svg class="icon icon-sm group-chevron"><use href="#i-chevron"></use></svg>
+            </summary>
+            <div class="group-body">
+              <div class="field">
+                <span class="field-label">Type</span>
+                <div class="seg seg-bg" id="card-bg-picker" role="group" aria-label="Background type">
+                  <button type="button" data-bg="transparent">Clear</button>
+                  <button type="button" data-bg="solid">Solid</button>
+                  <button type="button" data-bg="linear">Linear</button>
+                  <button type="button" data-bg="radial">Radial</button>
+                  <button type="button" data-bg="dual">Dual</button>
+                </div>
+              </div>
+              <div id="card-bg-controls" class="control-stack"></div>
+              <p class="field-hint card-spec-line" id="card-bg-spec"></p>
+            </div>
+          </details>
+
+          <details class="group" open>
+            <summary>
+              <span class="group-title"><span class="serif">Placement</span></span>
+              <span class="group-note">Drag the logo, then fine-tune</span>
+              <svg class="icon icon-sm group-chevron"><use href="#i-chevron"></use></svg>
+            </summary>
+            <div class="group-body">
+              <div id="card-placement-controls" class="control-stack"></div>
+              <div class="switch-row">
+                <div>
+                  <label class="switch-label" for="card-crop">Trim transparent edges</label>
+                  <p class="field-hint">Crops the logo to its visible pixels before fitting, as the legacy cards did.</p>
+                </div>
+                <label class="switch">
+                  <input id="card-crop" type="checkbox" checked>
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="card-tweak" id="card-hotfix-row" hidden>
+                <div>
+                  <span class="switch-label">Legacy tweak available</span>
+                  <p class="field-hint" id="card-hotfix-note"></p>
+                </div>
+                <button id="card-apply-hotfix" class="btn btn-outline btn-small" type="button">Apply</button>
+              </div>
+              <button id="card-reset-placement" class="text-btn card-text-action" type="button">
+                <svg class="icon icon-sm"><use href="#i-reset"></use></svg><span>Reset placement</span>
+              </button>
+            </div>
+          </details>
+
+          <details class="group" open>
+            <summary>
+              <span class="group-title"><span class="serif">Output</span></span>
+              <span class="group-note">Size, format and file name</span>
+              <svg class="icon icon-sm group-chevron"><use href="#i-chevron"></use></svg>
+            </summary>
+            <div class="group-body">
+              <div class="field">
+                <span class="field-label">Resolution</span>
+                <div class="seg" id="card-resolution-picker" role="group" aria-label="Output resolution">
+                  <button type="button" data-resolution="1080p">1080p</button>
+                  <button type="button" data-resolution="4k">4K</button>
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-label">Format</span>
+                <div class="seg" id="card-format-picker" role="group" aria-label="Output format">
+                  <button type="button" data-format="png">PNG</button>
+                  <button type="button" data-format="jpg">JPG</button>
+                </div>
+                <p class="field-hint" id="card-format-hint">PNG keeps transparency when the background is clear.</p>
+              </div>
+              <div id="card-output-extra" class="control-stack"></div>
+              <div class="field">
+                <label class="field-label" for="card-stem">File name</label>
+                <div class="stem-line">
+                  <input id="card-stem" type="text" maxlength="48" autocomplete="off" spellcheck="false" value="logo_card">
+                  <span id="card-stem-suffix" class="stem-suffix">_1080p.png</span>
+                </div>
+                <p class="field-hint">Lowercase letters, numbers, hyphen or underscore.</p>
+              </div>
+              <div class="card-copy-row">
+                <button id="card-copy-recipe" class="text-btn" type="button">
+                  <svg class="icon icon-sm"><use href="#i-copy"></use></svg><span>Copy recipe JSON</span>
+                </button>
+                <button id="card-copy-bgspec" class="text-btn" type="button">
+                  <svg class="icon icon-sm"><use href="#i-copy"></use></svg><span>Copy bg spec</span>
+                </button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="controls-foot">
+          <div id="card-render-progress" class="render-progress" hidden>
+            <div class="render-progress-head"><span id="card-render-stage">Rendering…</span><span id="card-render-percent">0%</span></div>
+            <div class="progress-track"><span id="card-render-bar"></span></div>
+          </div>
+          <button id="card-render-button" class="btn btn-render" type="button" disabled>
+            <span class="render-label"><svg class="icon"><use href="#i-spark"></use></svg><span>Render card</span></span>
+            <span id="card-render-dims" class="render-dims">1080p · PNG</span>
+          </button>
+          <p id="card-output-note" class="foot-note">Pick a logo to enable rendering.</p>
+        </div>
+      </aside>
+    </div>
   </div>
 
   <dialog id="save-dialog" class="sheet-dialog">
@@ -419,6 +673,46 @@
     </div>
   </dialog>
 
+  <dialog id="card-save-dialog" class="sheet-dialog">
+    <form id="card-save-form" method="dialog">
+      <div class="dialog-head">
+        <p class="mini-label">Saved card look</p>
+        <h2 class="serif">Name this card recipe</h2>
+        <p>It becomes a plain card look in <code>recipes/cards/</code> — shape, background, placement and output kept together.</p>
+      </div>
+      <label class="mini-label" for="card-look-name">Card look name</label>
+      <input id="card-look-name" type="text" maxlength="60" autocomplete="off" placeholder="Twilight portrait">
+      <p id="card-save-error" class="dialog-error" hidden></p>
+      <div class="dialog-actions">
+        <button id="card-save-cancel" class="btn btn-quiet" type="button">Cancel</button>
+        <button id="card-save-confirm" class="btn btn-paper" type="submit">Save card look</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="card-result-dialog" class="result-dialog">
+    <div class="result-shell">
+      <div class="result-media card-result-media">
+        <img id="card-result-img" alt="Final rendered logo card">
+      </div>
+      <div class="result-info">
+        <p class="mini-label">Final card</p>
+        <h2 class="serif">The card is ready.</h2>
+        <p id="card-result-meta" class="result-meta"></p>
+        <code id="card-result-path" class="result-path"></code>
+        <div class="result-actions">
+          <a id="card-result-open" class="btn btn-outline" target="_blank" rel="noopener">
+            <svg class="icon icon-sm"><use href="#i-arrow-up-right"></use></svg><span>Open full size</span>
+          </a>
+          <a id="card-result-download" class="btn btn-paper">
+            <svg class="icon icon-sm"><use href="#i-download"></use></svg><span>Download</span>
+          </a>
+        </div>
+        <button id="card-result-close" class="btn btn-quiet result-close" type="button">Back to studio</button>
+      </div>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <noscript>
@@ -426,5 +720,6 @@
   </noscript>
 
   <script src="/assets/studio.js"></script>
+  <script src="/assets/cards.js"></script>
 </body>
 </html>
