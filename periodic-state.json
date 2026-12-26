@@ -1,3 +1,10 @@
 {
-  "cursor": 5
+  "lanes": {
+    "fast": {
+      "cursor": 5
+    },
+    "monthly": {
+      "cursor": 0
+    }
+  }
 }
