@@ -1,0 +1,97 @@
+name: Periodic backdrops
+
+on:
+  schedule:
+    # Weekly, Sunday 03:17 UTC. Adjust the cron or periodic.json to change cadence/batch.
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+    inputs:
+      batch_size:
+        description: "Sources to render this run (blank: periodic.json batch_size)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: periodic-backdrops
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+
+      - name: Checkout media branch
+        uses: actions/checkout@v7
+        with:
+          ref: media
+          path: .media
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Cache TMDb and artwork lookups
+        uses: actions/cache@v6
+        with:
+          path: .tmdb_cache
+          key: facet-tmdb-${{ github.run_id }}
+          restore-keys: |
+            facet-tmdb-
+
+      - name: Render next periodic batch
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          FANART_API_KEY: ${{ secrets.FANART_API_KEY }}
+          MDBLIST_API_KEY: ${{ secrets.MDBLIST_API_KEY }}
+          PERIODIC_BATCH_SIZE: ${{ inputs.batch_size }}
+        run: |
+          args=(periodic --collections .media/collections --state .media/periodic-state.json)
+          if [ -n "$PERIODIC_BATCH_SIZE" ]; then
+            args+=(--batch-size "$PERIODIC_BATCH_SIZE")
+          fi
+          python -m facet.cli "${args[@]}"
+
+      - name: Commit media branch
+        id: media
+        run: |
+          cd .media
+          assets_changed=false
+          if [ -n "$(git status --porcelain -- . ':(exclude)periodic-state.json')" ]; then
+            assets_changed=true
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Periodic backdrops: $(date -u +%Y-%m-%d)"
+            git push origin HEAD:media
+          else
+            echo "Media branch unchanged."
+          fi
+          echo "changed=$assets_changed" >> "$GITHUB_OUTPUT"
+
+      - name: Refresh catalog
+        if: steps.media.outputs.changed == 'true'
+        run: |
+          python -m facet.cli catalog --collections .media/collections --tracked-only --out catalog.json --site site
+          if [ -n "$(git status --porcelain catalog.json site/catalog.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add catalog.json site/catalog.json
+            git commit -m "Refresh catalog after periodic backdrops"
+            git push origin HEAD:main
+          else
+            echo "Catalog unchanged."
+          fi

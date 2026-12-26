@@ -1,0 +1,11 @@
+{
+  "batch_size": 4,
+  "presets": ["t1", "t1_flat", "t2", "t2_flat"],
+  "resolutions": ["1080p", "4k"],
+  "sources": [
+    {"type": "curated", "id": "trending"},
+    {"type": "curated", "id": "popular"},
+    {"type": "curated", "id": "top_rated"},
+    {"type": "curated", "id": "upcoming"}
+  ]
+}

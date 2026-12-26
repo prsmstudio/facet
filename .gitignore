@@ -11,6 +11,8 @@ studio-output/
 recipes/
 downloads/
 temp/
+# Local worktree of the media branch (backdrops, logos and cards).
+.media/
 
 # Python
 __pycache__/

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import threading
 import time
@@ -17,9 +18,9 @@ from .config import list_presets, load_preset
 from .paths import default_collections_dir, project_root, recipes_dir, studio_output_dir
 from .pipeline import render_preset
 
-# Media currently lives in prism-wallpapers/collections, so asset paths are
-# appended to that folder's URL until collections/ moves under prsmstudio/facet.
-DEFAULT_BASE_URL = "https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections"
+# Media lives on the ``media`` branch of prsmstudio/facet (collections/), so
+# asset paths are appended to that folder's jsDelivr URL.
+DEFAULT_BASE_URL = "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections"
 
 
 def _parse_accent(value: str) -> list[int]:
@@ -86,6 +87,38 @@ def _build_parser() -> argparse.ArgumentParser:
     s.add_argument("--recipes-dir", default=None, help="Saved looks folder (default: ./recipes)")
     s.set_defaults(func=_cmd_studio)
 
+    # ---- periodic ---------------------------------------------------------
+    q = sub.add_parser(
+        "periodic", help="Render the next batch of the periodic backdrop queue"
+    )
+    q.add_argument(
+        "--config",
+        default=None,
+        help="Periodic queue config (default: ./periodic.json)",
+    )
+    q.add_argument(
+        "--collections",
+        default=None,
+        help="Collections directory to render into (default: ./collections)",
+    )
+    q.add_argument(
+        "--state",
+        default=None,
+        help="Cursor file (default: periodic-state.json next to --collections)",
+    )
+    q.add_argument(
+        "--batch-size",
+        type=int,
+        default=None,
+        help="Override batch_size for this run",
+    )
+    q.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the selected batch without rendering or moving the cursor",
+    )
+    q.set_defaults(func=_cmd_periodic)
+
     # ---- presets ----------------------------------------------------------
     p = sub.add_parser("presets", help="List available presets or print one as JSON")
     p.add_argument("name", nargs="?", default=None, help="Preset name to print")
@@ -136,6 +169,62 @@ def _cmd_catalog(args: argparse.Namespace) -> int:
     )
     for path in paths:
         print(f"    - {path}  ({path.stat().st_size / 1024:.0f} KB)")
+    return 0
+
+
+def _cmd_periodic(args: argparse.Namespace) -> int:
+    from .periodic import load_plan, run_periodic
+
+    collections = Path(args.collections) if args.collections else default_collections_dir()
+    try:
+        plan = load_plan(args.config)
+    except (FileNotFoundError, ValueError) as exc:
+        raise SystemExit(f"  ? {exc}") from exc
+    if args.batch_size is not None and args.batch_size < 1:
+        raise SystemExit("  ? --batch-size must be at least 1")
+    if not args.dry_run and not os.getenv("TMDB_API_KEY"):
+        raise SystemExit(
+            "  ? TMDB_API_KEY is missing. Add it to .env locally, or define the "
+            "repository secret TMDB_API_KEY for the Periodic backdrops workflow."
+        )
+    try:
+        result = run_periodic(
+            plan,
+            collections,
+            args.state,
+            batch_size=args.batch_size,
+            dry_run=args.dry_run,
+        )
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"  ? {exc}") from exc
+
+    if not result.batch:
+        if result.queue_length == 0:
+            print(
+                "  Periodic queue is empty: add sources to periodic.json or "
+                "populate collections first."
+            )
+        return 0
+    labels = ", ".join(source.label() for source in result.batch)
+    if result.dry_run:
+        print(
+            f"  Periodic queue: {result.queue_length} source(s), cursor "
+            f"{result.cursor} -> {result.next_cursor}"
+        )
+        print(f"  Batch ({len(result.batch)}): {labels}")
+        return 0
+
+    print(
+        f"\n  Periodic batch ({len(result.batch)} of {result.queue_length}): {labels}\n"
+        f"  Presets: {', '.join(plan.presets)}  Resolutions: {'+'.join(plan.resolutions)}"
+    )
+    print(
+        f"  Rendered {len(result.saved)} file(s) into {collections} - "
+        f"{len(result.failures)} failed; next cursor {result.next_cursor}"
+    )
+    if result.failures and not result.saved:
+        print("  Every render in this batch failed; the cursor was not moved.")
+        return 1
     return 0
 
 

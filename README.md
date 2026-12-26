@@ -1,7 +1,7 @@
 # Facet
 
 **Cinematic media backdrops by [PRSM Studio](https://github.com/prsmstudio).**  
-Facet turns TMDb metadata into faceted wallpaper collages - four stable compositions, two resolutions, direct image links for media apps, and a local browser Studio for tuning new looks and composing brand logo cards without touching code.
+Facet turns TMDb metadata into faceted wallpaper collages - four stable compositions, two resolutions, direct image links for media apps, and a local browser Studio for tuning new looks and composing brand logo cards without touching code. Published media lives on the `media` branch of `prsmstudio/facet`, kept fresh by a scheduled Periodic backdrops workflow.
 
 > Previously four stand-alone scripts (`backdrop_T1.py`, `backdrop_T1_flat.py`, `backdrop_T2.py`, `backdrop_T2_flat.py`) in `prism-wallpapers`. Facet keeps the exact same look and output paths while sharing one renderer, JSON presets, a catalog generator and a static gallery.
 
@@ -239,13 +239,13 @@ collections/networks/213-netflix/backdrops/t2_flat_4k.jpg
 
 Studio final frames go to `studio-output/<source-slug>/<stem>_<resolution>.<ext>`; card workbench renders go to `studio-output/cards/<logo-slug>/<stem>_<resolution>.<ext>` (for example `studio-output/cards/networks-213-netflix/card_213_color_1_1080p.png`). Neither folder is scanned by `facet catalog`.
 
-With the default CDN base URL (media currently hosted in the legacy repo's `collections/` folder) that becomes:
+With the default CDN base URL (media lives in the `media` branch of `prsmstudio/facet`) that becomes:
 
 ```
-https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections/networks/213-netflix/backdrops/t2_flat_4k.jpg
+https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t2_flat_4k.jpg
 ```
 
-`--base-url` is the public URL of the **collections folder itself** (the folder containing `networks/`, `curated/`, …); asset paths are appended to it. It is not hard-coded in the catalog: point it at jsDelivr, raw GitHub or your own CDN. When the media moves to `prsmstudio/facet`, rebuild with `--base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main/collections"`.
+`--base-url` is the public URL of the **collections folder itself** (the folder containing `networks/`, `curated/`, …); asset paths are appended to it. It is not hard-coded in the catalog: point it at jsDelivr, raw GitHub or your own CDN. The legacy `bramst0ne/prism-wallpapers` copy is left untouched; pass `--base-url "https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections"` only if you deliberately index that tree instead.
 
 ---
 
@@ -254,15 +254,15 @@ https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections/networks
 `facet catalog` scans a collections tree and writes a single machine-readable index:
 
 ```bash
-# From this repo, indexing the assets hosted in prism-wallpapers
+# Index the media branch checkout (.media, see Publishing)
 # (--tracked-only skips local files that have not been pushed yet)
 facet catalog \
-  --collections "../prism-wallpapers/collections" \
+  --collections ".media/collections" \
   --tracked-only \
   --out catalog.json --site site
 
-# Once collections/ lives in this repo
-facet catalog --site site --base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@main/collections"
+# Explicit base URL (defaults to the prsmstudio/facet@media jsDelivr URL)
+facet catalog --site site --base-url "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections"
 ```
 
 `--tracked-only` uses `git ls-files` under `--collections` and ignores untracked renders, so every published catalog URL points at a file that actually exists on the CDN. Leave it off when scanning a folder that is not a git work tree.
@@ -295,18 +295,35 @@ Top-level fields: `name`, `studio`, `schema_version`, `base_url`, `generated_at`
 ### Browsing the gallery locally
 
 ```bash
-facet catalog --collections "../prism-wallpapers/collections" --out catalog.json --site site
+facet catalog --collections ".media/collections" --tracked-only --out catalog.json --site site
 python -m http.server 8765 --directory site
 # open http://127.0.0.1:8765/
 ```
 
-The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections` while the media lives in the legacy repo, and indexes **119 collections · 946 backdrops · 294 logos · 870 cards**. The gallery itself is plain HTML/CSS/JS in [`site/`](site) and reads `site/catalog.json`. It offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox (`←`/`→` to flip, `/` to focus search), copy-link buttons for every variant and asset, and deep links such as `?v=t2&r=4k&c=networks#item/networks/213-netflix`. No framework, no build step, no API keys in the browser.
+The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections` and indexes **119 collections · 946 backdrops · 294 logos · 870 cards**. The gallery itself is plain HTML/CSS/JS in [`site/`](site) and reads `site/catalog.json`. It offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox (`←`/`→` to flip, `/` to focus search), copy-link buttons for every variant and asset, and deep links such as `?v=t2&r=4k&c=networks#item/networks/213-netflix`. No framework, no build step, no API keys in the browser.
 
 ### Publishing
 
-- **Site:** enable GitHub Pages for `prsmstudio/facet` with **Settings → Pages → Build and deployment → Source: GitHub Actions**. The workflow in [`.github/workflows/pages.yml`](.github/workflows/pages.yml) uploads `site/` and deploys it on every push touching `site/`. (Branch publishing only supports `/` or `/docs`, which is why the gallery uses an Actions deploy.) GitHub Pages requires a public repo on the Free plan; for a private repo, either make the repo public or connect `site/` to Cloudflare Pages.
-- **Assets:** jsDelivr serves the media from `bramst0ne/prism-wallpapers@main` for now (`https://cdn.jsdelivr.net/gh/bramst0ne/prism-wallpapers@main/collections/…`). New renders can be written into `prism-wallpapers/collections` or pointed at the new repo later.
-- **Scale:** GitHub Pages soft-limits sites around 1 GB and repos work best when large binaries are not churned. When ready, move `collections/` to `prsmstudio/facet` or Cloudflare R2 and regenerate the catalog with the new `--base-url` — no code changes needed.
+- **Media branch:** `collections/` (backdrops, logos and cards) lives on the orphan `media` branch of `prsmstudio/facet`, imported from the legacy `prism-wallpapers` tracked tree. `main` stays small. jsDelivr serves it at `https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/…`; the legacy `bramst0ne/prism-wallpapers` repo is left untouched.
+- **Local media checkout:** `git fetch origin media` then `git worktree add .media media` gives you a local checkout for renders and catalog rebuilds; `.media/` is git-ignored. `facet periodic` renders into `.media/collections` and `facet catalog --collections .media/collections --tracked-only` reindexes it; commit and push from `.media` to publish.
+- **Periodic generation:** [`.github/workflows/periodic.yml`](.github/workflows/periodic.yml) runs weekly (Sunday 03:17 UTC) and on demand from **Actions → Periodic backdrops → Run workflow** (optional `batch_size` input). `facet periodic` renders the next batch from [`periodic.json`](periodic.json), commits it to `media`, then rebuilds `catalog.json` and `site/catalog.json` on `main` when assets changed. `periodic-state.json` on `media` holds the rotation cursor. Add `TMDB_API_KEY` (required) and optionally `FANART_API_KEY` / `MDBLIST_API_KEY` as repository secrets under **Settings → Secrets and variables → Actions**; the workflow's `contents: write` permission is already declared.
+- **Site:** enable GitHub Pages for `prsmstudio/facet` with **Settings → Pages → Build and deployment → Source: GitHub Actions**. The workflow in [`.github/workflows/pages.yml`](.github/workflows/pages.yml) uploads `site/` and deploys it on every push touching `site/` and after each successful **Periodic backdrops** run. If Pages is disabled, the `Configure Pages` step fails with `Not Found` until it is enabled there. (Branch publishing only supports `/` or `/docs`, which is why the gallery uses an Actions deploy.) GitHub Pages requires a public repo on the Free plan; for a private repo, either make the repo public or connect `site/` to Cloudflare Pages.
+- **Scale:** the media branch is about 1 GB (946 backdrops, 294 logos, 870 cards). GitHub soft-limits Pages around 1 GB and works best when large binaries are not churned; the periodic workflow only commits the batch it rendered. To offload later, rebuild with a different `--base-url` (for example Cloudflare R2) - no code changes needed.
+
+### Periodic backdrops
+
+`facet periodic` drives scheduled generations:
+
+```bash
+facet periodic --dry-run                 # print the next batch without rendering or moving the cursor
+facet periodic --collections .media/collections --state .media/periodic-state.json
+facet periodic --batch-size 1            # override batch_size for one run
+```
+
+- **`periodic.json`:** `batch_size` (sources per run, default 1), `presets` (default all four shipped presets), `resolutions` (`1080p`, `4k`, default both) and `sources` (`{"type": ..., "id": ...}`, where `id` is one ID or a list merged into one collage). The shipped queue refreshes the four curated charts (`trending`, `popular`, `top_rated`, `upcoming`). Leave `sources` empty to rotate through every network, provider, company, genre, keyword, collection, person and curated folder already present in `collections/` (MDBList folders are skipped because they need a list URL).
+- **Rotation:** each run takes the next `batch_size` sources and advances `periodic-state.json` next to `collections/` (created on first use). When the end of the queue is reached it wraps to the start. Override the step with `--batch-size N` or the workflow's `batch_size` input. The shipped weekly `batch_size` of 4 refreshes all four charts each run; a larger queue moves through all sources over successive runs.
+- **Failures:** a failing source/preset is logged and skipped so the rest of the batch still publishes; if every render in the batch fails, the cursor is not moved so the next run retries the same batch.
+- **Output:** renders go through the same `render_preset` pipeline to `collections/<category>/<item>/backdrops/<preset-stem>_<resolution>.<ext>`, using each preset's default format (JPG for the shipped presets).
 
 ---
 
@@ -315,12 +332,15 @@ The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net
 ```
 facet/
 ├─ .github/workflows/pages.yml  # deploys site/ to GitHub Pages
+├─ .github/workflows/periodic.yml  # scheduled Periodic backdrops generations
+├─ periodic.json             # periodic queue: batch size, presets, resolutions, sources
 ├─ presets/                 # JSON presets: t1, t1_flat, t2, t2_flat
 ├─ docs/                    # README preview images
 ├─ facet/
-│  ├─ cli.py                # `facet` entry point (render, studio, catalog, presets)
+│  ├─ cli.py                # `facet` entry point (render, periodic, studio, catalog, presets)
 │  ├─ config.py             # Preset dataclass + loader
 │  ├─ pipeline.py           # title fetch → images → layout → warp → DOF → save
+│  ├─ periodic.py           # periodic queue, rotation cursor and batch runner
 │  ├─ layout.py             # T1 & T2 tile layout engines (with repeat fallbacks)
 │  ├─ render.py             # perspective warp, DOF, gradient, saving
 │  ├─ tiles.py              # crop / resize / rounded corners / opacity
@@ -332,7 +352,7 @@ facet/
 │  ├─ sources/              # tmdb.py, fanart.py (disk-cached), images.py, mdblist.py
 │  └─ studio/               # FastAPI app, jobs, sources, recipes, cards.py logo library, assets/ UI
 ├─ site/                    # static gallery (index.html, styles.css, app.js, catalog.json)
-├─ tests/                   # stdlib unittest suite (test_facet.py, test_cards.py, test_studio.py)
+├─ tests/                   # stdlib unittest suite (test_facet.py, test_cards.py, test_periodic.py, test_studio.py)
 ├─ catalog.json             # catalog generated at repo root
 ├─ pyproject.toml
 └─ README.md
@@ -348,7 +368,7 @@ The package loads `.env` from the project root on import. Overrides: `FACET_CACH
 python -m unittest discover -s tests -t . -v
 ```
 
-The 90 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, perspective preimage margins and corner fill, tile-cache parity, catalog scanning/URLs, git-tracked filtering, output-path naming, and TMDb/MDBList helpers. They also cover Phase 3: keyword/person/collection/provider sources (including person combined credits), watch-region handling, Studio source specs and search, MDBList IMDb resolution, recipe persistence and traversal guards, preview caching and stale-sequence handling, render jobs, file-serving/download headers and path guards, and secret non-leakage. Logo-card coverage adds legacy bg-spec round-trips, `CardLook` validation and presets, landscape/square/portrait geometry at 1080p and 4K, crop/opacity/scale/margin/offset behaviour, pixel checks against the legacy linear/radial/dual background formulas, PNG/JPG alpha guards, the local logo library and path-traversal guards, upload LRU eviction and thumbnails, card preview caching/stale sequences, card render jobs with file serving, and card recipe persistence. They do not require network access.
+The 108 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, perspective preimage margins and corner fill, tile-cache parity, catalog scanning/URLs, git-tracked filtering, output-path naming, and TMDb/MDBList helpers. They also cover Phase 3: keyword/person/collection/provider sources (including person combined credits), watch-region handling, Studio source specs and search, MDBList IMDb resolution, recipe persistence and traversal guards, preview caching and stale-sequence handling, render jobs, file-serving/download headers and path guards, and secret non-leakage. Logo-card coverage adds legacy bg-spec round-trips, `CardLook` validation and presets, landscape/square/portrait geometry at 1080p and 4K, crop/opacity/scale/margin/offset behaviour, pixel checks against the legacy linear/radial/dual background formulas, PNG/JPG alpha guards, the local logo library and path-traversal guards, upload LRU eviction and thumbnails, card preview caching/stale sequences, card render jobs with file serving, and card recipe persistence. Periodic coverage adds `periodic.json` plan validation and the shipped config, collections source discovery (folders to Facet IDs, curated chart aliases, skipped MDBList), queue building and rotation wrapping, cursor persistence and corrupt-state guards, batch rendering with fake renderers, partial/total failure handling, dry runs, and `facet periodic` CLI behaviour. They do not require network access.
 
 ---
 
@@ -401,6 +421,7 @@ The old `prism-wallpapers` repo and its generated URLs were left untouched. For 
 - **Person sources read combined credits:** TMDb `/discover` ignores `with_people` for TV, which could surface unrelated popular shows. Person sources now read `/person/{id}/combined_credits` (cast and crew), filtered to films, series or both.
 - **Perspective fills to the vanishing point:** `warp_strength` is normalized so `1.0` is the full keystone, and the layout renders as many extra posters as the perspective preimage needs, so strong perspective no longer runs into black corners or folds.
 - **Brand refresh:** the new orange `F` over a guide-grid mark and a bold sans wordmark replace the old outlined mark and serif wordmark across the Studio, site and favicons.
+- **Media under PRSM Studio:** the published collections moved from `bramst0ne/prism-wallpapers` to the `media` branch of `prsmstudio/facet` (served at `cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections`), with the legacy repo untouched. The scheduled **Periodic backdrops** workflow renders rotating batches with `facet periodic`, publishes them to `media`, and refreshes the catalog and gallery.
 
 ---
 
@@ -410,6 +431,7 @@ The old `prism-wallpapers` repo and its generated URLs were left untouched. For 
 - [x] **Phase 2 — Catalog + static gallery:** `catalog.json`, configurable CDN base URL, `site/` gallery with search, filters, lightbox and copyable direct links.
 - [x] **Phase 3 - Local Studio UI:** `facet studio` (FastAPI + local browser UI) with live optical tuning, all TMDb source types, MDBList, saved recipes and one-click 1080p/4K renders.
 - [x] **Logo card workbench:** Logo cards mode with brand library and uploads, every background and placement control, landscape/square/portrait aspects, drag/eyeball positioning, saved card looks and 1080p/4K renders.
+- [x] **Media branch + periodic generations:** media published from `prsmstudio/facet@media`, catalog and CDN URLs updated, `facet periodic` rotation and the scheduled **Periodic backdrops** workflow.
 - [ ] **Phase 4 - Hosted studio (optional):** WebGL preview, hosted CDN offload.
 
 ---
