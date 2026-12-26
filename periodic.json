@@ -1,12 +1,26 @@
 {
-  "batch_size": 4,
   "presets": ["t1", "t1_flat", "t2", "t2_flat"],
   "resolutions": ["1080p", "4k"],
-  "sources": [
-    {"type": "curated", "id": "trending"},
-    {"type": "curated", "id": "popular"},
-    {"type": "curated", "id": "top_rated"},
-    {"type": "curated", "id": "upcoming"},
-    {"type": "network", "id": "*"}
-  ]
+  "lanes": {
+    "fast": {
+      "every_days": 14,
+      "batch_size": 4,
+      "sources": [
+        {"type": "curated", "id": "trending"},
+        {"type": "curated", "id": "popular"},
+        {"type": "curated", "id": "top_rated"},
+        {"type": "curated", "id": "upcoming"},
+        {"type": "network", "id": "*"}
+      ]
+    },
+    "monthly": {
+      "every_days": 30,
+      "batch_size": 4,
+      "sources": [
+        {"type": "company", "id": "*"},
+        {"type": "genre", "id": "*"},
+        {"type": "provider", "id": "*"}
+      ]
+    }
+  }
 }

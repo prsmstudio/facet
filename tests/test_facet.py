@@ -109,6 +109,100 @@ class FilteringTests(unittest.TestCase):
         self.assertTrue(is_blocked({"id": 9, "title": "Obscure", "vote_count": 3, "popularity": 2}))
         self.assertFalse(is_blocked({"id": 10, "title": "Known", "vote_count": 100, "popularity": 2}))
 
+    def test_explicit_phrases_and_titles_are_blocked(self) -> None:
+        cases = [
+            ("Erotic Thriller", ""),
+            ("Minx", "A feminist makes the world's first erotic magazine for women."),
+            ("P-Valley", "Trap music meets film noir in a little-strip-club-that-could."),
+            ("Pam & Tommy", "The true story behind the release of the sex tape."),
+            ("Secret Diary of a Call Girl", ""),
+            ("All the Queen's Men", "She rules a crew of male exotic dancers."),
+            ("Californication", "A writer battles sex addiction."),
+            ("Some Adult Film", ""),
+        ]
+        for title, overview in cases:
+            with self.subTest(title=title):
+                self.assertTrue(
+                    is_blocked(
+                        {
+                            "id": 20,
+                            "title": title,
+                            "overview": overview,
+                            "vote_count": 100,
+                            "popularity": 50,
+                        }
+                    )
+                )
+
+    def test_ordinary_romance_and_drama_are_not_false_positives(self) -> None:
+        normal = [
+            ("Titanic", "A young couple fall in love aboard the Titanic."),
+            ("Love Actually", "Eight couples deal with their love lives in London."),
+            ("Bridgerton", "Wealth, lust, and betrayal in Regency era England."),
+            ("Call Me by Your Name", "Two young men fall in love in Italy."),
+            ("Sex Education", "A teenage boy and his therapist mother navigate adolescence."),
+            ("Challengers", "A tennis coach becomes entangled in a love triangle."),
+        ]
+        # Broad tags deliberately excluded from BLOCKED_KEYWORD_IDS.
+        broad = [
+            {"id": 9840, "name": "romance"},
+            {"id": 13059, "name": "prostitution"},
+            {"id": 33451, "name": "masturbation"},
+            {"id": 1664, "name": "eroticism"},
+            {"id": 445, "name": "pornography"},
+            {"id": 5593, "name": "pornographic video"},
+            {"id": 2699, "name": "fetish"},
+            {"id": 199723, "name": "sex trade"},
+        ]
+        for title, overview in normal:
+            with self.subTest(title=title):
+                self.assertFalse(
+                    is_blocked(
+                        {
+                            "id": 30,
+                            "title": title,
+                            "overview": overview,
+                            "vote_count": 100,
+                            "popularity": 50,
+                            "keywords": broad,
+                        }
+                    )
+                )
+
+    def test_blocked_keyword_ids(self) -> None:
+        base = {
+            "id": 40,
+            "title": "Normal Title",
+            "overview": "A quiet drama.",
+            "vote_count": 100,
+            "popularity": 50,
+        }
+        blocked = [
+            207767,  # erotic thriller
+            {"id": 158713, "name": "bdsm"},
+            "183728",  # sex tape
+            {"id": 256466, "name": "erotic"},
+            {"id": 256497, "name": "simulated sex"},
+            {"id": 195669, "name": "ecchi"},
+        ]
+        for keyword in blocked:
+            with self.subTest(keyword=keyword):
+                self.assertTrue(is_blocked(base, keywords=[keyword]))
+        # ``item["keywords"]`` is checked when no explicit keywords argument is passed.
+        self.assertTrue(is_blocked({**base, "keywords": [{"id": 370789, "name": "nsfw"}]}))
+
+        ignored = [
+            9840,
+            {"id": 13059, "name": "prostitution"},
+            {"id": 9882, "name": "sex"},
+            "not-an-id",
+            None,
+            {"id": True},
+        ]
+        for keyword in ignored:
+            with self.subTest(keyword=keyword):
+                self.assertFalse(is_blocked(base, keywords=[keyword]))
+
 
 class ScoringTests(unittest.TestCase):
     def test_recency_bonus_prefers_newer_releases(self) -> None:

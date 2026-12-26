@@ -2,12 +2,22 @@ name: Periodic backdrops
 
 on:
   schedule:
-    # Weekly, Sunday 03:17 UTC. Adjust the cron or periodic.json to change cadence/batch.
-    - cron: "17 3 * * 0"
+    # Daily, 03:17 UTC. Runs every lane once (fast: 4 curated + 34 networks,
+    # monthly: 36 companies + 22 genres + 23 providers) with 4 sources each.
+    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
+      lane:
+        description: "Lane to render (all = every lane in periodic.json)"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - fast
+          - monthly
       batch_size:
-        description: "Sources to render this run (blank: periodic.json batch_size)"
+        description: "Sources per selected lane this run (blank: periodic.json batch_size)"
         required: false
         default: ""
         type: string
@@ -51,13 +61,19 @@ jobs:
             facet-tmdb-
 
       - name: Render next periodic batch
+        id: render
+        continue-on-error: true
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           FANART_API_KEY: ${{ secrets.FANART_API_KEY }}
           MDBLIST_API_KEY: ${{ secrets.MDBLIST_API_KEY }}
+          PERIODIC_LANE: ${{ inputs.lane }}
           PERIODIC_BATCH_SIZE: ${{ inputs.batch_size }}
         run: |
           args=(periodic --collections .media/collections --state .media/periodic-state.json)
+          if [ -n "$PERIODIC_LANE" ] && [ "$PERIODIC_LANE" != "all" ]; then
+            args+=(--lane "$PERIODIC_LANE")
+          fi
           if [ -n "$PERIODIC_BATCH_SIZE" ]; then
             args+=(--batch-size "$PERIODIC_BATCH_SIZE")
           fi
@@ -65,6 +81,7 @@ jobs:
 
       - name: Commit media branch
         id: media
+        if: ${{ !cancelled() && steps.render.outcome != 'skipped' }}
         run: |
           cd .media
           assets_changed=false
@@ -95,3 +112,9 @@ jobs:
           else
             echo "Catalog unchanged."
           fi
+
+      - name: Fail when a lane could not render
+        if: steps.render.outcome == 'failure'
+        run: |
+          echo "::error::At least one periodic lane failed; any lane that rendered files was still committed."
+          exit 1

@@ -1,0 +1,51 @@
+name: Compact media history
+
+on:
+  schedule:
+    # Monthly, first day 04:41 UTC. Collapses the media branch to one snapshot commit
+    # so thousands of periodic binary commits are not kept forever.
+    - cron: "41 4 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  # Serialize with Periodic backdrops so a force-push never races a batch commit.
+  group: periodic-backdrops
+  cancel-in-progress: false
+
+jobs:
+  compact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+
+      - name: Checkout media branch
+        uses: actions/checkout@v7
+        with:
+          ref: media
+          path: .media
+          fetch-depth: 1
+
+      - name: Replace media history with one snapshot commit
+        run: |
+          set -euo pipefail
+          cd .media
+          before=$(git rev-parse --short HEAD)
+          files_before=$(git ls-files | wc -l)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan compacted
+          git add -A
+          git commit -q -m "Compact media history snapshot $(date -u +%Y-%m-%d)"
+          after_files=$(git ls-files | wc -l)
+          latest=$(git rev-parse --short HEAD)
+          if [ "$files_before" != "$after_files" ]; then
+            echo "::error::Tracked file count changed during compaction (${files_before} -> ${after_files})"
+            exit 1
+          fi
+          git push --force-with-lease origin HEAD:media
+          echo "Media history compacted: ${before} (${files_before} files) -> ${latest} (${after_files} files, 1 commit)" | tee -a "$GITHUB_STEP_SUMMARY"

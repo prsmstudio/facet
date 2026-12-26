@@ -1,7 +1,7 @@
 # Facet
 
 **Cinematic media backdrops by [PRSM Studio](https://github.com/prsmstudio).**  
-Facet turns TMDb metadata into faceted wallpaper collages - four stable compositions, two resolutions, direct image links for media apps, and a local browser Studio for tuning new looks and composing brand logo cards without touching code. Published media lives on the `media` branch of `prsmstudio/facet`, kept fresh by a scheduled Periodic backdrops workflow.
+Facet turns TMDb metadata into faceted wallpaper collages - four stable compositions, two resolutions, direct image links for media apps, and a local browser Studio for tuning new looks and composing brand logo cards without touching code. Published media lives on the `media` branch of `prsmstudio/facet`, kept fresh by a daily two-lane Periodic backdrops workflow with monthly history compaction.
 
 > Previously four stand-alone scripts (`backdrop_T1.py`, `backdrop_T1_flat.py`, `backdrop_T2.py`, `backdrop_T2_flat.py`) in `prism-wallpapers`. Facet keeps the exact same look and output paths while sharing one renderer, JSON presets, a catalog generator and a static gallery.
 
@@ -83,6 +83,14 @@ facet render --id 41077 --type company --preset t2 --format png --accent 229,9,2
 ```
 
 Entity types: `network`, `provider`, `company` (alias `production_company`), `genre`, `keyword`, `person`, `collection`, `curated`. IDs are TMDb IDs; append `-movies` or `-tv` to restrict the media type. People combine films and series; collections are films only. Watch providers use `TMDB_WATCH_REGION` (default `US`).
+
+### Safety filter
+
+Every TMDb/MDBList result passes `is_blocked()` before any artwork is fetched:
+
+- **TMDb `adult` flag, manual ID blocklist (`BLOCKED_IDS`) and low engagement** (few votes and low popularity).
+- **Text rules** on title fields and overview: word-boundary adult/porn/erotic terms (`porn`, `hentai`, `nsfw`, `erotic`, `bdsm`, `ecchi`, `nymphomaniac`, …), multi-word phrases (`adult film`, `sex worker`, `sex tape`, `erotic thriller`, `strip club`, `call girl`, …), and JAV-style code patterns checked against titles only (so overviews mentioning `COVID-19` are not blocked).
+- **High-signal TMDb keyword IDs** (`BLOCKED_KEYWORD_IDS`): discover sources send them as `without_keywords` so blocked titles are excluded up front; curated charts, person credits, collections and resolved MDBList items fetch each candidate's `/keywords` and pass them to `is_blocked()`. This rejects porn-industry titles (docs and dramas included) and explicit titles where sex is a central theme while deliberately ignoring broad tags (`sex`, `nudity`, `prostitution`, `masturbation`, `eroticism`, `pornography`, `fetish`, `threesome`, …) that tag ordinary romance and drama.
 
 | Flag | Description |
 | --- | --- |
@@ -300,29 +308,33 @@ python -m http.server 8765 --directory site
 # open http://127.0.0.1:8765/
 ```
 
-The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections` and indexes **119 collections · 946 backdrops · 294 logos · 870 cards**. The gallery itself is plain HTML/CSS/JS in [`site/`](site) and reads `site/catalog.json`. It offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox (`←`/`→` to flip, `/` to focus search), copy-link buttons for every variant and asset, and deep links such as `?v=t2&r=4k&c=networks#item/networks/213-netflix`. No framework, no build step, no API keys in the browser.
+The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections` and indexes **119 collections · 952 backdrops · 294 logos · 870 cards**. The gallery itself is plain HTML/CSS/JS in [`site/`](site) and reads `site/catalog.json`. It offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox (`←`/`→` to flip, `/` to focus search), copy-link buttons for every variant and asset, and deep links such as `?v=t2&r=4k&c=networks#item/networks/213-netflix`. No framework, no build step, no API keys in the browser.
 
 ### Publishing
 
 - **Media branch:** `collections/` (backdrops, logos and cards) lives on the orphan `media` branch of `prsmstudio/facet`, imported from the legacy `prism-wallpapers` tracked tree. `main` stays small. jsDelivr serves it at `https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/…`; the legacy `bramst0ne/prism-wallpapers` repo is left untouched.
 - **Local media checkout:** `git fetch origin media` then `git worktree add .media media` gives you a local checkout for renders and catalog rebuilds; `.media/` is git-ignored. `facet periodic` renders into `.media/collections` and `facet catalog --collections .media/collections --tracked-only` reindexes it; commit and push from `.media` to publish.
-- **Periodic generation:** [`.github/workflows/periodic.yml`](.github/workflows/periodic.yml) runs weekly (Sunday 03:17 UTC) and on demand from **Actions → Periodic backdrops → Run workflow** (optional `batch_size` input). `facet periodic` renders the next batch from [`periodic.json`](periodic.json), commits it to `media`, then rebuilds `catalog.json` and `site/catalog.json` on `main` when assets changed. `periodic-state.json` on `media` holds the rotation cursor. Add `TMDB_API_KEY` (required) and optionally `FANART_API_KEY` / `MDBLIST_API_KEY` as repository secrets under **Settings → Secrets and variables → Actions**; the workflow's `contents: write` permission is already declared.
+- **Periodic generation:** [`.github/workflows/periodic.yml`](.github/workflows/periodic.yml) runs daily at 03:17 UTC and on demand from **Actions → Periodic backdrops → Run workflow** (inputs `lane` = `all` / `fast` / `monthly`, and optional `batch_size`). `facet periodic` renders the next batch for each selected lane from [`periodic.json`](periodic.json), commits the results to `media`, then rebuilds `catalog.json` and `site/catalog.json` on `main` when assets changed. `periodic-state.json` on `media` holds one independent cursor per lane. If one lane fails after another lane saved files, the saved files are still committed and the catalog refreshed, then the job fails so the error is visible. Add `TMDB_API_KEY` (required) and optionally `FANART_API_KEY` / `MDBLIST_API_KEY` as repository secrets under **Settings → Secrets and variables → Actions**; the workflow's `contents: write` permission is already declared.
+- **History compaction:** [`.github/workflows/compact-media.yml`](.github/workflows/compact-media.yml) runs monthly on the 1st at 04:41 UTC (or on demand) and collapses the `media` branch to a single orphan snapshot commit, preserving `.gitattributes`, `periodic-state.json` and every tracked file (it fails before pushing if the tracked file count changes). It shares the `periodic-backdrops` concurrency group with the periodic workflow so a force-push cannot race a batch commit. jsDelivr URLs reference `@media` rather than a commit SHA, so links keep working after compaction.
 - **Site:** enable GitHub Pages for `prsmstudio/facet` with **Settings → Pages → Build and deployment → Source: GitHub Actions**. The workflow in [`.github/workflows/pages.yml`](.github/workflows/pages.yml) uploads `site/` and deploys it on every push touching `site/` and after each successful **Periodic backdrops** run. If Pages is disabled, the `Configure Pages` step fails with `Not Found` until it is enabled there. (Branch publishing only supports `/` or `/docs`, which is why the gallery uses an Actions deploy.) GitHub Pages requires a public repo on the Free plan; for a private repo, either make the repo public or connect `site/` to Cloudflare Pages.
-- **Scale:** the media branch is about 1 GB (946 backdrops, 294 logos, 870 cards). GitHub soft-limits Pages around 1 GB and works best when large binaries are not churned; the periodic workflow only commits the batch it rendered. To offload later, rebuild with a different `--base-url` (for example Cloudflare R2) - no code changes needed.
+- **Scale:** the media branch is about 1 GB (952 backdrops, 294 logos, 870 cards). GitHub soft-limits Pages around 1 GB and works best when large binaries are not churned; the periodic workflow only commits the batch it rendered, and monthly history compaction keeps the `media` git history to one snapshot commit. To offload later, rebuild with a different `--base-url` (for example Cloudflare R2) - no code changes needed.
 
 ### Periodic backdrops
 
 `facet periodic` drives scheduled generations:
 
 ```bash
-facet periodic --dry-run                 # print the next batch without rendering or moving the cursor
+facet periodic --dry-run                 # print the next batch for every lane without rendering
+facet periodic --lane fast --dry-run    # inspect one lane
 facet periodic --collections .media/collections --state .media/periodic-state.json
-facet periodic --batch-size 1            # override batch_size for one run
+facet periodic --lane monthly --batch-size 1   # override one lane for a single run
 ```
 
-- **`periodic.json`:** `batch_size` (sources per run, default 1), `presets` (default all four shipped presets), `resolutions` (`1080p`, `4k`, default both) and `sources` (`{"type": ..., "id": ...}`, where `id` is one ID, a list merged into one collage, or `"*"` to expand to every matching source present in `collections/`). The shipped queue refreshes the four curated charts (`trending`, `popular`, `top_rated`, `upcoming`) and then rotates through **every network** already in `collections/networks/` via `{"type": "network", "id": "*"}` (new networks join automatically). Leave `sources` empty to rotate through every network, provider, company, genre, keyword, collection, person and curated folder already present in `collections/` (MDBList folders are skipped because they need a list URL).
-- **Rotation:** each run takes the next `batch_size` sources and advances `periodic-state.json` next to `collections/` (created on first use). When the end of the queue is reached it wraps to the start. Override the step with `--batch-size N` or the workflow's `batch_size` input. The shipped weekly `batch_size` of 4 revisits the four curated charts plus 4 networks per run (the 34 existing networks take about 9 weekly runs to cover once).
-- **Failures:** a failing source/preset is logged and skipped so the rest of the batch still publishes; if every render in the batch fails, the cursor is not moved so the next run retries the same batch.
+- **`periodic.json`:** top-level `presets` (default all four shipped presets) and `resolutions` (`1080p`, `4k`, default both), plus `lanes`. Each lane has `batch_size` (sources per run), optional `every_days` (rotation coverage target used by validation/tests), and `sources` (`{"type": ..., "id": ...}`, where `id` is one ID, a list merged into one collage, or `"*"` to expand to every matching source present in `collections/`). A legacy flat file with top-level `batch_size` and `sources` (no `lanes`) is read as one lane named `default`.
+  - **`fast`** (`every_days: 14`, `batch_size: 4`): the four curated charts (`trending`, `popular`, `top_rated`, `upcoming`) followed by every network in `collections/networks/` (38 sources today; new networks join automatically).
+  - **`monthly`** (`every_days: 30`, `batch_size: 4`): every company, genre and provider present in `collections/` (36 companies + 22 genres + 23 providers = 81 sources today).
+- **Rotation:** each lane keeps its own cursor in `periodic-state.json` next to `collections/` (created on first use), shaped like `{"lanes": {"fast": {"cursor": 5}, "monthly": {"cursor": 0}}}`. A legacy `{"cursor": N}` state file is mapped to the first lane. Each run takes the next `batch_size` sources per selected lane and advances only the cursors of lanes that saved at least one file; reaching the end of a queue wraps to the start. The daily workflow renders both lanes so the `fast` queue completes a full pass within 14 days and `monthly` within 30 days. Override a run with `--lane NAME` (repeatable), `--batch-size N` or the workflow inputs.
+- **Failures:** a failing source/preset is logged and skipped so the rest of the batch still publishes; if every render for a lane in the batch fails, that lane's cursor is not moved so the next run retries the same batch (other lanes still commit their output, and the CLI/workflow exits non-zero to surface the failure).
 - **Output:** renders go through the same `render_preset` pipeline to `collections/<category>/<item>/backdrops/<preset-stem>_<resolution>.<ext>`, using each preset's default format (JPG for the shipped presets).
 
 ---
@@ -332,20 +344,21 @@ facet periodic --batch-size 1            # override batch_size for one run
 ```
 facet/
 ├─ .github/workflows/pages.yml  # deploys site/ to GitHub Pages
-├─ .github/workflows/periodic.yml  # scheduled Periodic backdrops generations
-├─ periodic.json             # periodic queue: batch size, presets, resolutions, sources
+├─ .github/workflows/periodic.yml  # daily two-lane Periodic backdrops generations
+├─ .github/workflows/compact-media.yml  # monthly media-history compaction
+├─ periodic.json             # periodic lanes: batch sizes, presets, resolutions, sources
 ├─ presets/                 # JSON presets: t1, t1_flat, t2, t2_flat
 ├─ docs/                    # README preview images
 ├─ facet/
 │  ├─ cli.py                # `facet` entry point (render, periodic, studio, catalog, presets)
 │  ├─ config.py             # Preset dataclass + loader
 │  ├─ pipeline.py           # title fetch → images → layout → warp → DOF → save
-│  ├─ periodic.py           # periodic queue, rotation cursor and batch runner
+│  ├─ periodic.py           # periodic lanes, rotation cursors and batch runner
 │  ├─ layout.py             # T1 & T2 tile layout engines (with repeat fallbacks)
 │  ├─ render.py             # perspective warp, DOF, gradient, saving
 │  ├─ tiles.py              # crop / resize / rounded corners / opacity
 │  ├─ scoring.py            # recency_bonus & sqrt_age title ranking
-│  ├─ filtering.py          # adult / low-engagement / keyword safety filter
+│  ├─ filtering.py          # NSFW text/keyword safety filter + low-engagement rule
 │  ├─ catalog.py            # collections scanner + catalog.json writer
 │  ├─ cards.py              # logo-card renderer, CardLook, legacy bg specs and hotfixes
 │  ├─ paths.py              # project paths + env overrides
@@ -368,7 +381,7 @@ The package loads `.env` from the project root on import. Overrides: `FACET_CACH
 python -m unittest discover -s tests -t . -v
 ```
 
-The 109 tests cover presets, safety filtering, scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, perspective preimage margins and corner fill, tile-cache parity, catalog scanning/URLs, git-tracked filtering, output-path naming, and TMDb/MDBList helpers. They also cover Phase 3: keyword/person/collection/provider sources (including person combined credits), watch-region handling, Studio source specs and search, MDBList IMDb resolution, recipe persistence and traversal guards, preview caching and stale-sequence handling, render jobs, file-serving/download headers and path guards, and secret non-leakage. Logo-card coverage adds legacy bg-spec round-trips, `CardLook` validation and presets, landscape/square/portrait geometry at 1080p and 4K, crop/opacity/scale/margin/offset behaviour, pixel checks against the legacy linear/radial/dual background formulas, PNG/JPG alpha guards, the local logo library and path-traversal guards, upload LRU eviction and thumbnails, card preview caching/stale sequences, card render jobs with file serving, and card recipe persistence. Periodic coverage adds `periodic.json` plan validation and the shipped config, collections source discovery (folders to Facet IDs, curated chart aliases, skipped MDBList), wildcard expansion and deduplication, queue building and rotation wrapping, cursor persistence and corrupt-state guards, batch rendering with fake renderers, partial/total failure handling, dry runs, and `facet periodic` CLI behaviour. They do not require network access.
+The 123 tests cover presets, safety filtering (text phrases, JAV codes, blocked keyword IDs, false-positive guards for ordinary romance/drama), scoring, layout repeat-fill regressions (single-image T1, exhausted T2 pools), flat vs perspective warp, perspective preimage margins and corner fill, tile-cache parity, catalog scanning/URLs, git-tracked filtering, and TMDb/MDBList helpers. They also cover Phase 3: keyword/person/collection/provider sources (including person combined credits and keyword enrichment/rejection), watch-region handling, Studio source specs and search, MDBList IMDb resolution and keyword rejection, recipe persistence and traversal guards, preview caching and stale-sequence handling, render jobs, file-serving/download headers and path guards, and secret non-leakage. Logo-card coverage adds legacy bg-spec round-trips, `CardLook` validation and presets, landscape/square/portrait geometry at 1080p and 4K, crop/opacity/scale/margin/offset behaviour, pixel checks against the legacy linear/radial/dual background formulas, PNG/JPG alpha guards, the local logo library and path-traversal guards, upload LRU eviction and thumbnails, card preview caching/stale sequences, card render jobs with file serving, and card recipe persistence. Periodic coverage adds `periodic.json` plan/lane validation, coverage windows, the shipped config, collections source discovery (folders to Facet IDs, curated chart aliases, skipped MDBList), wildcard expansion and deduplication, per-lane queue building and rotation wrapping, independent cursor persistence/legacy migration and corrupt-state guards, partial/total lane failure handling, dry runs, and `facet periodic` CLI behaviour (including `--lane` and `--batch-size`). They do not require network access.
 
 ---
 
@@ -409,7 +422,8 @@ The old `prism-wallpapers` repo and its generated URLs were left untouched. For 
 
 - **T2 no longer renders a blank grid** once unique titles run out. The old fallback passed the already-exhausted list as its own cycle pool; Facet uses separate shared-placement pools that fall back to cycling through the available titles, so every slot is filled even with only a handful of titles.
 - **T1 with one landscape image** no longer raises `ZeroDivisionError`; the remaining tiles repeat the single image instead of leaving blank canvas.
-- **Adult / low-engagement filter is wired in.** `is_blocked()` now runs on every TMDb discovery page, curated list and MDBList item (it was defined but never called before).
+- **Adult / low-engagement filter is wired in.** `is_blocked()` now runs on every TMDb discovery page, curated list and MDBList item (it was defined but never called before), with expanded NSFW text rules, high-signal TMDb keyword IDs (`without_keywords` on discover plus per-item keyword lookups elsewhere) and broad-tag exclusions so ordinary romance/drama is not caught.
+- **Two-lane periodic rotation with compact history:** `facet periodic` supports independent `fast` (curated + networks, ≤14-day coverage) and `monthly` (companies + genres + providers, ≤30-day coverage) lanes, selected via `--lane` or both in the daily workflow, with one cursor per lane in `periodic-state.json`; a monthly compaction workflow keeps the `media` branch at a single snapshot commit while preserving every tracked file.
 - **Provider and genre lookups** compare integer IDs correctly; previously `provider_id` / genre `id` (ints) were compared to string CLI args and always fell through to `unknown`.
 - **`--output` is respected** for all modes; curated/MDBList folder naming uses resolved IDs/labels instead of raw argument strings.
 - **Flat presets keep the legacy tilt and pan.** `t1_flat` and `t2_flat` disable perspective (`pov_x/y = 0`, `warp_strength = 0`) but retain the original flat look (`tilt_deg: -10`, offsets `170/-80` for T1 and `335/100` for T2) instead of rendering a level grid.

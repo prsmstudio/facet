@@ -84,6 +84,8 @@ class TmdbSourceTests(unittest.TestCase):
                 return {"results": tv_pages.get(page, [])}
             if endpoint == "/person/287/combined_credits":
                 return credits
+            if endpoint.endswith("/keywords"):
+                return {"keywords": []}
             return {}
 
         with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
@@ -92,9 +94,12 @@ class TmdbSourceTests(unittest.TestCase):
         self.assertEqual([item["id"] for _, item in rows], [2, 11, 5, 10])
         discover = [params for endpoint, params in calls if endpoint == "/discover/movie"]
         self.assertTrue(discover)
-        self.assertTrue(all(p["with_keywords"] == "9715" for p in discover))
+        self.assertTrue(all(p["with_keywords"] == "9715" and "without_keywords" in p for p in discover))
+        without = set(str(discover[0]["without_keywords"]).split(","))
+        self.assertTrue({"207767", "183728", "158713", "256466", "195669"}.issubset(without))
         tv_call = next(params for endpoint, params in calls if endpoint == "/discover/tv")
         self.assertEqual(tv_call["with_keywords"], "9715")
+        self.assertIn("without_keywords", tv_call)
 
         calls.clear()
         with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
@@ -103,20 +108,29 @@ class TmdbSourceTests(unittest.TestCase):
             [(kind, item["id"]) for kind, item in all_media],
             [("movie", 104), ("movie", 101), ("movie", 105), ("tv", 10)],
         )
-        self.assertEqual({endpoint for endpoint, _ in calls}, {"/person/287/combined_credits"})
+        endpoints = {endpoint for endpoint, _ in calls}
+        self.assertIn("/person/287/combined_credits", endpoints)
+        self.assertTrue(all(e == "/person/287/combined_credits" or e.endswith("/keywords") for e in endpoints))
+        self.assertIn("/movie/104/keywords", endpoints)
+        self.assertIn("/tv/10/keywords", endpoints)
 
         calls.clear()
         with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
             movies_only = fetch_titles("287-movies", "person", 4, verbose=False)
         self.assertEqual([kind for kind, _ in movies_only], ["movie", "movie", "movie"])
         self.assertEqual([item["id"] for _, item in movies_only], [104, 101, 105])
-        self.assertEqual({endpoint for endpoint, _ in calls}, {"/person/287/combined_credits"})
+        endpoints = {endpoint for endpoint, _ in calls}
+        self.assertIn("/person/287/combined_credits", endpoints)
+        self.assertNotIn("/tv/10/keywords", endpoints)
 
         calls.clear()
         with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
             tv_only = fetch_titles("287-tv", "person", 4, verbose=False)
         self.assertEqual([(kind, item["id"]) for kind, item in tv_only], [("tv", 10)])
-        self.assertEqual({endpoint for endpoint, _ in calls}, {"/person/287/combined_credits"})
+        endpoints = {endpoint for endpoint, _ in calls}
+        self.assertIn("/person/287/combined_credits", endpoints)
+        self.assertIn("/tv/10/keywords", endpoints)
+        self.assertNotIn("/movie/101/keywords", endpoints)
 
     def test_collection_is_films_only_and_sorted(self) -> None:
         collection_calls: list[tuple[str, dict[str, object]]] = []
@@ -130,6 +144,8 @@ class TmdbSourceTests(unittest.TestCase):
             collection_calls.append((endpoint, params or {}))
             if endpoint == "/collection/1241":
                 return {"name": "Harry Potter Collection", "parts": parts}
+            if endpoint.endswith("/keywords"):
+                return {"keywords": []}
             raise AssertionError(f"Unexpected endpoint {endpoint}")
 
         with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
@@ -141,6 +157,52 @@ class TmdbSourceTests(unittest.TestCase):
         self.assertEqual(rows[0][1]["media_type"], "movie")
         # The -tv request must not even ask TMDb for the collection.
         self.assertEqual(sum(1 for endpoint, _ in collection_calls if endpoint == "/collection/1241"), 2)
+
+    def test_non_discover_sources_fetch_and_enforce_item_keywords(self) -> None:
+        parts = [
+            {"id": 1, "title": "Normal Drama", "popularity": 90, "backdrop_path": "/a.jpg"},
+            {"id": 2, "title": "Explicit Title", "popularity": 80, "backdrop_path": "/b.jpg"},
+            {"id": 3, "title": "No Art", "popularity": 70},
+        ]
+
+        def fake_tmdb(endpoint: str, params: dict[str, object] | None = None, *, verbose: bool = True) -> dict[str, object]:
+            self.assertFalse(verbose)
+            if endpoint == "/collection/55":
+                return {"parts": parts}
+            if endpoint == "/movie/1/keywords":
+                return {"keywords": [{"id": 9840, "name": "romance"}]}
+            if endpoint == "/movie/2/keywords":
+                return {"keywords": [{"id": 207767, "name": "erotic thriller"}]}
+            raise AssertionError(f"Unexpected endpoint {endpoint}")
+
+        with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
+            rows = fetch_titles("55", "collection", 8, verbose=False)
+        # Item 2 is rejected by its TMDb keyword; item 3 never needs a lookup.
+        self.assertEqual([(kind, item["id"]) for kind, item in rows], [("movie", 1)])
+        self.assertEqual(rows[0][1]["keywords"], [{"id": 9840, "name": "romance"}])
+
+        # Curated chart candidates are enriched the same way.
+        curated_calls: list[str] = []
+
+        def fake_curated(endpoint: str, params: dict[str, object] | None = None, *, verbose: bool = True) -> dict[str, object]:
+            curated_calls.append(endpoint)
+            if endpoint == "/movie/popular":
+                return {"results": [_item(10, 50), _item(11, 40)]}
+            if endpoint == "/tv/popular":
+                return {"results": [{**_item(12, 30), "name": "Show 12"}]}
+            if endpoint == "/movie/10/keywords":
+                return {"keywords": [{"id": 256466, "name": "erotic"}]}
+            if endpoint == "/movie/11/keywords":
+                return {"keywords": [{"id": 9840, "name": "romance"}]}
+            if endpoint == "/tv/12/keywords":
+                return {"keywords": []}
+            raise AssertionError(f"Unexpected endpoint {endpoint}")
+
+        with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_curated):
+            curated = fetch_titles("popular", "curated", 8, verbose=False)
+        self.assertEqual([(kind, item["id"]) for kind, item in curated], [("movie", 11), ("tv", 12)])
+        self.assertIn("/movie/10/keywords", curated_calls)
+        self.assertIn("/tv/12/keywords", curated_calls)
 
     def test_watch_region_is_used_for_providers(self) -> None:
         calls: list[tuple[str, dict[str, object]]] = []
@@ -265,6 +327,7 @@ class TmdbSourceTests(unittest.TestCase):
                 {"imdb_id": "", "mediatype": "movie"},
                 {"imdb_id": "tt4", "mediatype": "movie"},
                 {"imdb_id": "tt5", "mediatype": "movie"},
+                {"imdb_id": "tt6", "mediatype": "movie"},
             ],
         }
 
@@ -293,25 +356,33 @@ class TmdbSourceTests(unittest.TestCase):
             if verbose:
                 raise AssertionError("MDBList resolution should stay quiet")
             tmdb_calls.append(endpoint)
+            if endpoint == "/tv/102/keywords":
+                return {"keywords": [{"id": 207767, "name": "erotic thriller"}]}
+            if endpoint.endswith("/keywords"):
+                return {"keywords": []}
             imdb_id = endpoint.rsplit("/", 1)[-1]
             table = {
                 "tt1": ("movie", {"movie_results": [_item(101, 10)]}),
-                "tt2": ("tv", {"tv_results": [{**_item(102, 20), "name": "Show 102"}]}),
+                "tt2": ("tv", {"tv_results": [{**_item(102, 60), "name": "Show 102"}]}),
                 "tt3": ("movie", {"movie_results": [_item(103, 30, adult=True)]}),
                 "tt4": ("movie", {"movie_results": [_item(104, 40, backdrop_path=None, poster_path=None)]}),
                 "tt5": ("movie", {"movie_results": [_item(105, 50)]}),
+                "tt6": ("movie", {"movie_results": [_item(106, 5)]}),
             }
             return table.get(imdb_id, (None, {}))[1]
 
         with mock.patch("facet.sources.mdblist.requests.get", side_effect=fake_get), mock.patch(
             "facet.sources.mdblist._tmdb", side_effect=fake_tmdb
-        ):
+        ), mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
             label, rows = fetch_mdblist_items(
-                "https://mdblist.com/lists/me/my-list", count=3, sort="imdbrating.desc"
+                "https://mdblist.com/lists/me/my-list", count=4, sort="imdbrating.desc"
             )
 
         self.assertEqual(label, "my_list")
-        self.assertEqual([(kind, item["id"]) for kind, item in rows], [("movie", 101), ("tv", 102), ("movie", 105)])
+        # 102 is rejected by its resolved TMDb keywords; 106 takes its slot.
+        self.assertEqual([(kind, item["id"]) for kind, item in rows], [("movie", 101), ("movie", 105), ("movie", 106)])
+        self.assertIn("/tv/102/keywords", tmdb_calls)
+        self.assertIn("/movie/101/keywords", tmdb_calls)
 
 
 class SourceSpecTests(unittest.TestCase):

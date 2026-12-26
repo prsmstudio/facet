@@ -12,7 +12,7 @@ from typing import Any
 import requests
 
 from .. import env as _env  # noqa: F401
-from ..filtering import is_blocked
+from ..filtering import BLOCKED_KEYWORD_IDS, is_blocked
 from ..paths import cache_dir
 
 TMDB_BASE = "https://api.themoviedb.org/3"
@@ -21,6 +21,8 @@ BACKDROP_SIZE = "w1280"
 POSTER_SIZE = "w780"
 CACHE_EXPIRATION_SECONDS = 604800
 WATCH_REGION = os.getenv("TMDB_WATCH_REGION", "US")
+#: TMDb discover accepts ``without_keywords``; exclude porn/erotic-title tags up front.
+WITHOUT_KEYWORDS = ",".join(str(kid) for kid in sorted(BLOCKED_KEYWORD_IDS))
 
 CURATED_OPTIONS: list[dict[str, str]] = [
     {"id": "popular", "name": "Popular", "note": "What TMDb users are watching now"},
@@ -105,6 +107,44 @@ def _tmdb(
     return {}
 
 
+def fetch_item_keywords(kind: str, item_id: Any) -> list[dict[str, Any]]:
+    """Return TMDb keyword rows for one movie/TV item (disk-cached via ``_tmdb``)."""
+    if kind not in ("movie", "tv") or item_id is None:
+        return []
+    data = _tmdb(f"/{kind}/{item_id}/keywords", verbose=False)
+    rows = data.get("keywords") or data.get("results") or []
+    return [
+        row
+        for row in rows
+        if isinstance(row, dict) and row.get("id") is not None
+    ]
+
+
+def _attach_keywords(
+    rows: list[tuple[str, dict[str, Any]]],
+) -> list[tuple[str, dict[str, Any]]]:
+    """Attach TMDb keywords to candidates from non-discover endpoints.
+
+    Curated lists, person credits and collections cannot use TMDb's
+    ``without_keywords`` filter, so fetch keywords for candidates that survive
+    the cheap text checks and let the final ``is_blocked`` pass reject them.
+    """
+    enriched: list[tuple[str, dict[str, Any]]] = []
+    for kind, item in rows:
+        if (
+            is_blocked(item)
+            or not item.get("id")
+            or not (item.get("backdrop_path") or item.get("poster_path"))
+        ):
+            enriched.append((kind, item))
+            continue
+        keywords = fetch_item_keywords(kind, item.get("id"))
+        if keywords:
+            item = {**item, "keywords": keywords}
+        enriched.append((kind, item))
+    return enriched
+
+
 def _pull_tv(
     extra: dict[str, Any], count: int, *, verbose: bool = True
 ) -> list[tuple[str, dict[str, Any]]]:
@@ -117,6 +157,7 @@ def _pull_tv(
                 "page": page,
                 "language": "en-US",
                 "include_adult": False,
+                "without_keywords": WITHOUT_KEYWORDS,
                 **extra,
             },
             verbose=verbose,
@@ -144,6 +185,7 @@ def _pull_movies(
                 "page": page,
                 "language": "en-US",
                 "include_adult": False,
+                "without_keywords": WITHOUT_KEYWORDS,
                 **extra,
             },
             verbose=verbose,
@@ -257,6 +299,11 @@ def fetch_titles(
             ]
     else:
         raise SystemExit(f"  Unknown --type '{id_type}'.")
+
+    # Non-discover endpoints cannot pass without_keywords; fetch keywords for
+    # their candidates so curated/person/collection filtering matches discover.
+    if id_type in ("curated", "person", "collection"):
+        combined = _attach_keywords(combined)
 
     # Filter + sort by popularity + dedupe, stopping at count valid titles.
     combined = [

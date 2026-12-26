@@ -107,10 +107,17 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Cursor file (default: periodic-state.json next to --collections)",
     )
     q.add_argument(
+        "--lane",
+        action="append",
+        default=None,
+        metavar="NAME",
+        help="Periodic lane to run (repeat for several; default: all lanes)",
+    )
+    q.add_argument(
         "--batch-size",
         type=int,
         default=None,
-        help="Override batch_size for this run",
+        help="Override batch_size for every selected lane on this run",
     )
     q.add_argument(
         "--dry-run",
@@ -192,40 +199,53 @@ def _cmd_periodic(args: argparse.Namespace) -> int:
             plan,
             collections,
             args.state,
+            lanes=args.lane,
             batch_size=args.batch_size,
             dry_run=args.dry_run,
         )
     except (OSError, ValueError) as exc:
         raise SystemExit(f"  ? {exc}") from exc
 
-    if not result.batch:
-        if result.queue_length == 0:
-            print(
-                "  Periodic queue is empty: add sources to periodic.json or "
-                "populate collections first."
-            )
+    if not result.lanes:
+        print("  No periodic lanes selected.")
         return 0
-    labels = ", ".join(source.label() for source in result.batch)
     if result.dry_run:
-        print(
-            f"  Periodic queue: {result.queue_length} source(s), cursor "
-            f"{result.cursor} -> {result.next_cursor}"
-        )
-        print(f"  Batch ({len(result.batch)}): {labels}")
+        for lane in result.lanes:
+            if lane.queue_length == 0:
+                print(
+                    f"  Periodic [{lane.name}] queue is empty: add sources to periodic.json or "
+                    "populate collections first."
+                )
+                continue
+            print(
+                f"  Periodic [{lane.name}] queue: {lane.queue_length} source(s), cursor "
+                f"{lane.cursor} -> {lane.next_cursor}"
+            )
+            if lane.batch:
+                labels = ", ".join(source.label() for source in lane.batch)
+                print(f"  Batch ({len(lane.batch)}): {labels}")
         return 0
 
-    print(
-        f"\n  Periodic batch ({len(result.batch)} of {result.queue_length}): {labels}\n"
-        f"  Presets: {', '.join(plan.presets)}  Resolutions: {'+'.join(plan.resolutions)}"
-    )
-    print(
-        f"  Rendered {len(result.saved)} file(s) into {collections} - "
-        f"{len(result.failures)} failed; next cursor {result.next_cursor}"
-    )
-    if result.failures and not result.saved:
-        print("  Every render in this batch failed; the cursor was not moved.")
-        return 1
-    return 0
+    for lane in result.lanes:
+        if not lane.batch:
+            if lane.queue_length == 0:
+                print(
+                    f"  Periodic [{lane.name}] queue is empty: add sources to periodic.json or "
+                    "populate collections first."
+                )
+            continue
+        labels = ", ".join(source.label() for source in lane.batch)
+        print(
+            f"\n  Periodic [{lane.name}] batch ({len(lane.batch)} of {lane.queue_length}): {labels}\n"
+            f"  Presets: {', '.join(plan.presets)}  Resolutions: {'+'.join(plan.resolutions)}"
+        )
+        print(
+            f"  Rendered {len(lane.saved)} file(s) into {collections} - "
+            f"{len(lane.failures)} failed; next cursor {lane.next_cursor}"
+        )
+        if lane.all_failed:
+            print("  Every render in this batch failed; the cursor was not moved.")
+    return 1 if result.all_failed else 0
 
 
 def _cmd_studio(args: argparse.Namespace) -> int:

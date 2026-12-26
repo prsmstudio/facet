@@ -11,7 +11,7 @@ import requests
 
 from .. import env as _env  # noqa: F401
 from ..filtering import is_blocked
-from .tmdb import _tmdb
+from .tmdb import _tmdb, fetch_item_keywords
 
 
 def parse_mdblist_url(url: str) -> tuple[str, str]:
@@ -86,6 +86,11 @@ def fetch_mdblist_items(
         if not (tmdb_item.get("backdrop_path") or tmdb_item.get("poster_path")):
             return None
         if is_blocked(tmdb_item):
+            return None
+        # MDBList has no keyword filter; check the resolved TMDb item's keywords
+        # so explicit/porn titles are rejected the same way as discover sources.
+        keywords = fetch_item_keywords(kind, tmdb_item.get("id"))
+        if keywords and is_blocked(tmdb_item, keywords=keywords):
             return None
         return kind, tmdb_item
 
