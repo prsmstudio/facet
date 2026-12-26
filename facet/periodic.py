@@ -59,7 +59,9 @@ class PeriodicSource:
             )
         cleaned = tuple(str(item).strip() for item in self.ids if str(item).strip())
         if not cleaned:
-            raise ValueError("Periodic sources need at least one id")
+            raise ValueError("Periodic source needs at least one id")
+        if "*" in cleaned and len(cleaned) > 1:
+            raise ValueError("Periodic wildcard '*' must be the only id")
         if normalized == "curated" and len(cleaned) > 1:
             raise ValueError("Curated periodic sources take a single chart id")
         object.__setattr__(self, "type", normalized)
@@ -221,17 +223,34 @@ def discover_sources(collections_dir: str | Path) -> list[PeriodicSource]:
 
 
 def build_queue(plan: PeriodicPlan, collections_dir: str | Path | None) -> list[PeriodicSource]:
-    """Explicit ``sources`` rotate first; an empty list rotates collections."""
-    entries = plan.sources if plan.sources else (
-        discover_sources(collections_dir) if collections_dir is not None else []
-    )
+    """Build the rotation queue from explicit sources and wildcard entries.
+
+    An empty ``sources`` list rotates through every discovered collection.
+    A source with ``"id": "*"`` expands in place to every matching source of
+    that type already present in ``collections_dir`` (so new networks added
+    later join the rotation automatically).
+    """
+    discovered: list[PeriodicSource] | None = None
+    if plan.sources:
+        entries = plan.sources
+    else:
+        discovered = discover_sources(collections_dir) if collections_dir is not None else []
+        entries = discovered
+
     queue: list[PeriodicSource] = []
     seen: set[tuple[str, tuple[str, ...]]] = set()
     for source in entries:
-        if source.key in seen:
-            continue
-        seen.add(source.key)
-        queue.append(source)
+        if source.ids == ("*",):
+            if discovered is None:
+                discovered = discover_sources(collections_dir) if collections_dir is not None else []
+            expanded = [candidate for candidate in discovered if candidate.type == source.type]
+        else:
+            expanded = [source]
+        for candidate in expanded:
+            if candidate.key in seen:
+                continue
+            seen.add(candidate.key)
+            queue.append(candidate)
     return queue
 
 

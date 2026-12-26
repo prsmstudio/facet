@@ -89,6 +89,7 @@ class PeriodicPlanTests(unittest.TestCase):
             ({"sources": [{"type": "network", "id": "213", "extra": 1}]}, "Unknown periodic source field"),
             ({"sources": [{"type": "network", "id": []}]}, "at least one id"),
             ({"sources": [{"type": "network", "id": "  "}]}, "at least one id"),
+            ({"sources": [{"type": "network", "id": ["*", "213"]}]}, "wildcard '*' must be the only id"),
             ({"sources": [{"type": "network", "id": True}]}, "string, number, or list"),
             ({"sources": [{"type": "network", "id": {"a": 1}}]}, "string, number, or list"),
             ({"sources": [{"type": "mdblist", "id": "list"}]}, "Unknown periodic source type"),
@@ -141,6 +142,7 @@ class PeriodicPlanTests(unittest.TestCase):
             project_plan = periodic.load_plan()
             self.assertGreaterEqual(project_plan.batch_size, 1)
             self.assertTrue(project_plan.sources)
+            self.assertIn(("network", ("*",)), [source.key for source in project_plan.sources])
             for preset in project_plan.presets:
                 self.assertIn(preset, periodic.DEFAULT_PRESETS)
 
@@ -222,6 +224,44 @@ class PeriodicQueueTests(unittest.TestCase):
             self.assertEqual(
                 [source.label() for source in queue],
                 ["curated/trending", "network/213"],
+            )
+
+    def test_build_queue_expands_wildcards_in_place_and_dedupes(self) -> None:
+        plan = periodic.PeriodicPlan(
+            batch_size=4,
+            sources=[
+                {"type": "network", "id": "213"},
+                {"type": "network", "id": "*"},
+                {"type": "curated", "id": "*"},
+                {"type": "network", "id": "*"},
+                {"type": "provider", "id": "*"},
+            ],
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(
+                [s.label() for s in periodic.build_queue(plan, root)],
+                ["network/213"],
+            )
+            empty = periodic.PeriodicPlan(
+                sources=[{"type": "network", "id": "*"}]
+            )
+            self.assertEqual(periodic.build_queue(empty, root), [])
+            self.assertEqual(periodic.build_queue(empty, None), [])
+            self._make_tree(root)
+            labels = [source.label() for source in periodic.build_queue(plan, root)]
+            self.assertEqual(
+                labels,
+                [
+                    "network/213",
+                    "network/129",
+                    "network/213-movies",
+                    "curated/top_rated",
+                    "curated/trending",
+                    "curated/upcoming",
+                    "curated/upcoming-movies",
+                    "provider/283",
+                ],
             )
 
     def test_select_batch_wraps_and_never_duplicates(self) -> None:

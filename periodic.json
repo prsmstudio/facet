@@ -6,6 +6,7 @@
     {"type": "curated", "id": "trending"},
     {"type": "curated", "id": "popular"},
     {"type": "curated", "id": "top_rated"},
-    {"type": "curated", "id": "upcoming"}
+    {"type": "curated", "id": "upcoming"},
+    {"type": "network", "id": "*"}
   ]
 }
