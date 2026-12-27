@@ -84,6 +84,7 @@ jobs:
         if: ${{ !cancelled() && steps.render.outcome != 'skipped' }}
         run: |
           cd .media
+          before="$(git rev-parse HEAD)"
           assets_changed=false
           if [ -n "$(git status --porcelain -- . ':(exclude)periodic-state.json')" ]; then
             assets_changed=true
@@ -98,6 +99,33 @@ jobs:
             echo "Media branch unchanged."
           fi
           echo "changed=$assets_changed" >> "$GITHUB_OUTPUT"
+          echo "before=$before" >> "$GITHUB_OUTPUT"
+
+      - name: Purge changed jsDelivr URLs
+        if: steps.media.outputs.changed == 'true'
+        env:
+          MEDIA_BEFORE: ${{ steps.media.outputs.before }}
+        run: |
+          changed="$(git -C .media diff --name-only --diff-filter=AM "$MEDIA_BEFORE" HEAD -- collections)"
+          if [ -z "$changed" ]; then
+            echo "No media files to purge."
+            exit 0
+          fi
+          count=0
+          while IFS= read -r path; do
+            [ -n "$path" ] || continue
+            count=$((count + 1))
+            ok=false
+            for attempt in 1 2 3; do
+              code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 "https://purge.jsdelivr.net/gh/prsmstudio/facet@media/$path" || true)"
+              if [ "$code" = "200" ]; then ok=true; break; fi
+              sleep $((attempt * 2))
+            done
+            if [ "$ok" != "true" ]; then
+              echo "::warning::jsDelivr purge failed for $path (HTTP $code)"
+            fi
+          done <<< "$changed"
+          echo "Purged $count changed media paths from jsDelivr."
 
       - name: Refresh catalog
         if: steps.media.outputs.changed == 'true'

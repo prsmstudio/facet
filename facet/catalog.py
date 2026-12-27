@@ -119,7 +119,11 @@ def _url(
 
 
 def _tracked_files(collections_dir: Path) -> dict[Path, str] | None:
-    """Return resolved git-tracked paths mapped to blob IDs, or ``None`` outside git."""
+    """Return resolved git-tracked paths mapped to blob IDs, or ``None`` outside git.
+
+    Paths whose worktree content differs from the index map to ``""`` so callers
+    hash the actual bytes instead of reusing a stale blob ID.
+    """
     try:
         top = subprocess.run(
             ["git", "-C", str(collections_dir), "rev-parse", "--show-toplevel"],
@@ -136,9 +140,20 @@ def _tracked_files(collections_dir: Path) -> dict[Path, str] | None:
             check=True,
             timeout=60,
         ).stdout
+        dirty = subprocess.run(
+            ["git", "-C", str(collections_dir), "ls-files", "-m", "-z", "--full-name", "--", "."],
+            capture_output=True,
+            check=True,
+            timeout=60,
+        ).stdout
     except (OSError, subprocess.SubprocessError):
         return None
     root = Path(top).resolve()
+    dirty_paths = {
+        (root / rel.decode("utf-8", errors="replace")).resolve()
+        for rel in dirty.split(b"\0")
+        if rel
+    }
     tracked: dict[Path, str] = {}
     for entry in listing.split(b"\0"):
         if not entry or b"\t" not in entry:
@@ -147,7 +162,8 @@ def _tracked_files(collections_dir: Path) -> dict[Path, str] | None:
         parts = meta.split()
         if len(parts) < 2 or not rel:
             continue
-        tracked[(root / rel.decode("utf-8", errors="replace")).resolve()] = parts[1].decode()
+        resolved = (root / rel.decode("utf-8", errors="replace")).resolve()
+        tracked[resolved] = "" if resolved in dirty_paths else parts[1].decode()
     return tracked
 
 
@@ -239,7 +255,7 @@ def build_catalog(
                     variant = match.group(1).lower()
                     resolution = match.group(2).lower()
                     backdrops.setdefault(variant, {})[resolution] = _url(
-                        base, collections_dir, f
+                        base, collections_dir, f, tracked
                     )
             if backdrops:
                 def _variant_key(name: str) -> tuple[int, str]:

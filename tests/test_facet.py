@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -529,11 +530,32 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(list(by_key), ["networks/213-netflix", "curated/popular"])
             netflix = by_key["networks/213-netflix"]
             self.assertEqual(list(netflix["assets"]["backdrops"]), ["t1_flat"])
+            blob = subprocess.check_output(
+                ["git", "-C", str(root), "hash-object", "collections/networks/213-netflix/backdrops/t1_flat_4k.jpg"],
+                text=True,
+            ).strip()
+            self.assertEqual(
+                netflix["assets"]["backdrops"]["t1_flat"]["4k"],
+                f"https://cdn.example.com/networks/213-netflix/backdrops/t1_flat_4k.jpg?v={blob[:8]}",
+            )
             self.assertEqual(list(netflix["assets"]["logos"]), ["color"])
             self.assertEqual(netflix["assets"]["cards"], {})
             self.assertEqual(catalog["counts"]["backdrops"], 2)
             self.assertEqual(catalog["counts"]["logos"], 1)
             self.assertEqual(catalog["counts"]["cards"], 0)
+
+            # Unstaged edits must hash the worktree bytes, not reuse the stale blob ID.
+            (root / "collections/networks/213-netflix/backdrops/t1_flat_4k.jpg").write_bytes(b"changed")
+            updated = build_catalog(
+                root / "collections", "https://cdn.example.com", tracked_only=True
+            )
+            items = {f"{i['category']}/{i['id']}": i for i in updated["items"]}
+            self.assertEqual(list(items), ["networks/213-netflix", "curated/popular"])
+            self.assertEqual(
+                items["networks/213-netflix"]["assets"]["backdrops"]["t1_flat"]["4k"],
+                "https://cdn.example.com/networks/213-netflix/backdrops/t1_flat_4k.jpg"
+                f"?v={hashlib.sha256(b'changed').hexdigest()[:8]}",
+            )
 
     def test_build_catalog_indexes_keyword_and_collection_categories(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
