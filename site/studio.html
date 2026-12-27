@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Facet Studio — local optical workbench by PRSM Studio</title>
+  <meta name="description" content="Facet Studio is a local browser workbench for tuning cinematic TMDb backdrop walls and composing brand logo cards — live previews, saved recipes and 1080p/4K renders, with keys staying on your machine.">
+  <meta name="theme-color" content="#090b0f">
+  <link rel="canonical" href="https://prsmstudio.github.io/facet/studio.html">
+  <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico?v=2" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Facet Studio">
+  <meta property="og:url" content="https://prsmstudio.github.io/facet/studio.html">
+  <meta property="og:title" content="Facet Studio — every wall, tuned by hand.">
+  <meta property="og:description" content="A local optical workbench for cinematic TMDb backdrop walls and brand logo cards. Live previews, saved recipes and 1080p/4K finals — keys stay on your machine.">
+  <meta property="og:image" content="https://prsmstudio.github.io/facet/og-card.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Facet — cinematic media backdrops by PRSM Studio">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Facet Studio — every wall, tuned by hand.">
+  <meta name="twitter:description" content="A local optical workbench for cinematic TMDb backdrop walls and brand logo cards. Live previews, saved recipes and 1080p/4K finals.">
+  <meta name="twitter:image" content="https://prsmstudio.github.io/facet/og-card.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="studio.css">
+</head>
+<body class="studio-page">
+  <a class="skip-link" href="#backdrops">Skip to Studio overview</a>
+
+  <!-- Shared SVG defs / icon sprite -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5L20 6.5"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="2.6"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 15.5h4M7 12h7"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4M8 20v-6h8v6"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Facet home">
+        <svg class="mark" viewBox="0 0 30000 30000" aria-hidden="true">
+          <path class="mark-grid" d="M20292.48 0.53l0 307.4 307.4 -307.4 70.7 0 35.35 35.35 -413.45 413.45 0 2568.07 3016.87 -3016.87 70.72 0 35.34 35.34 -3122.93 3122.93 0 5856.29 9700.39 0 0 100 -9700.39 0 0 1762.76 9700.39 0 0 100 -9700.39 0 0 3032.83 9700.39 0 0 100 -9700.39 0 0 1762.77 9700.39 0 0 100 -9700.39 0 0 4901.07 9700.39 0 0 100 -9700.39 0 0 9026.01 -100 0 0 -9026.01 -10399.2 0 0 9026.01 -100 0 0 -9026.01 -7216.51 0 -2448.55 2448.55 -35.35 -35.35 0 -70.7 2342.5 -2342.5 -2342.5 0 0 -100 2442.5 0 4901.07 -4901.07 -2568.08 0 -4775.49 4775.49 0 -141.4 4634.09 -4634.09 -4634.09 0 0 -100 4734.09 0 1762.77 -1762.77 -6496.86 0 0 -100 6596.86 0 3032.83 -3032.83 -9629.69 0 0 -100 9700.41 0 0 -1762.76 -9700.41 0 0 -100 9700.41 0 0 -9014.56 100 0 0 9014.56 1792.04 0 8607.16 -8607.16 0 -407.4 100 0zm-100 20873.99l0 -4901.07 -10399.2 0 0 4901.07 10399.2 0zm-10499.2 0l0 -4901.07 -2215.44 0 -4901.07 4901.07 7116.51 0zm100 -11759.43l0 1692.04 1692.04 -1692.04 -1692.04 0zm10399.2 0l-5856.28 0 -1762.76 1762.76 7619.04 0 0 -1762.76zm-5997.68 0l-2568.08 0 -1762.76 1762.76 2568.08 0 1762.76 -1762.76zm-2468.08 -100l2568.08 0 5897.68 -5897.69 0 -2568.07 -8465.76 8465.76zm2709.48 0l5756.28 0 0 -5756.29 -5756.28 5756.29zm5756.28 1962.76l-7719.04 0 -2680.16 2680.16 0 352.67 10399.2 0 0 -3032.83zm-7860.44 0l-2538.76 0 0 2538.76 2538.76 -2538.76zm7860.44 3132.83l-10399.2 0 0 1762.77 10399.2 0 0 -1762.77zm-10499.2 0l-352.67 0 -1762.77 1762.77 2115.44 0 0 -1762.77zm-494.07 0l-2568.08 0 -1762.77 1762.77 2568.08 0 1762.77 -1762.77zm-2468.08 -100l2568.08 0 394.07 -394.07 0 -2568.08 -2962.15 2962.15zm2709.48 0l252.67 0 0 -252.67 -252.67 252.67z"/>
+          <polygon class="mark-f" points="20242.48,10927.85 20242.48,9065.09 11606.02,9065.09 9743.26,10927.85 9743.26,20919.04 11944.71,20935.97 11944.71,15923.45 20242.48,15923.45 20242.48,14060.68 11944.71,14060.68 11944.71,11435.88 12452.74,10927.85 "/>
+        </svg>
+        <span class="brand-name">Facet</span>
+        <span class="brand-studio">PRSM Studio</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-catalog" href="index.html#catalog">Catalog</a>
+        <a class="nav-studio" href="studio.html" aria-current="page">Studio</a>
+        <a class="nav-developers" href="index.html#developers">Direct links</a>
+        <a class="nav-github" href="https://github.com/prsmstudio/facet" target="_blank" rel="noopener">
+          GitHub <svg class="icon icon-sm"><use href="#i-arrow-up-right"/></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ============================== HERO ============================== -->
+    <section class="studio-hero" aria-labelledby="studio-title">
+      <div class="studio-hero-glow" aria-hidden="true"></div>
+      <div class="studio-hero-inner">
+        <div class="studio-hero-copy" data-reveal>
+          <p class="eyebrow hero-eyebrow"><span class="eyebrow-dot"></span> PRSM Studio presents · Facet Studio</p>
+          <h1 id="studio-title">Every wall,<br><em>tuned by hand.</em></h1>
+          <p class="hero-lede">
+            Facet Studio is the local optical workbench behind the gallery. Bring any TMDb
+            source onto the light table, shape camera, grid, focus and light against a live
+            preview, then render 1080p or 4K finals — or switch to Logo cards and compose
+            brand cards from the same library.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="copy-command" type="button" data-copy="facet studio">
+              <svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>
+              <span>Copy facet studio</span>
+            </button>
+            <a class="btn btn-ghost" href="https://github.com/prsmstudio/facet#studio-ui" target="_blank" rel="noopener">
+              Studio guide
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>
+            </a>
+          </div>
+          <p class="hero-setup" aria-label="Setup path">
+            <span>pip install -e .</span>
+            <i aria-hidden="true"></i>
+            <span>facet studio</span>
+            <i aria-hidden="true"></i>
+            <span>127.0.0.1:8787</span>
+          </p>
+          <ul class="hero-proof" aria-label="Studio essentials">
+            <li>
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"/></svg>
+              <span>Local-only · keys stay on your machine</span>
+            </li>
+            <li>
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye"/></svg>
+              <span>Live 1280 × 720 preview</span>
+            </li>
+            <li>
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-spark"/></svg>
+              <span>1080p &amp; 4K finals</span>
+            </li>
+          </ul>
+        </div>
+
+        <figure class="studio-hero-figure" data-reveal>
+          <div class="figure-mount">
+            <i class="reg reg-tl" aria-hidden="true"></i>
+            <i class="reg reg-tr" aria-hidden="true"></i>
+            <i class="reg reg-bl" aria-hidden="true"></i>
+            <i class="reg reg-br" aria-hidden="true"></i>
+            <img src="studio-backdrops.jpg" width="1440" height="900" alt="Facet Studio backdrop workbench showing the Brad Pitt person source on the light table, a live preview with optical guides, and source and camera panels." fetchpriority="high">
+          </div>
+          <figcaption>
+            <span class="fig-no">Fig. 01</span>
+            <span class="fig-name">Backdrop workbench</span>
+            <span class="fig-meta">Person 287 · 16 titles · live preview</span>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="spectrum-rule" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============================== BACKDROPS ============================== -->
+    <section class="studio-section section studio-backdrops" id="backdrops" aria-labelledby="backdrops-title">
+      <div class="section-inner">
+        <header class="studio-section-head" data-reveal>
+          <p class="eyebrow"><span class="eyebrow-num">01</span> Backdrop workbench</p>
+          <div class="section-head-row">
+            <h2 id="backdrops-title">Six dials.<br><em>One live frame.</em></h2>
+            <p class="section-lede">
+              Start from one of four shipped looks, then pull the camera, rhythm, focus and
+              light until the wall feels right. Every change renders through the same Python
+              engine as <code>facet render</code> and updates the preview in place.
+            </p>
+          </div>
+        </header>
+
+        <div class="workbench-grid">
+          <div class="tuning-board" data-reveal>
+            <div class="board-head">
+              <span class="board-title"><i class="live-dot" aria-hidden="true"></i> Optics control</span>
+              <span class="board-meta">Backdrops · draft 1280 × 720</span>
+            </div>
+            <ul class="board-rows">
+              <li class="board-row">
+                <span class="board-num">01</span>
+                <span class="board-copy"><strong>Camera</strong><small>Perspective keystone, or flat tilt &amp; pan.</small></span>
+                <span class="board-meter" aria-hidden="true"><i style="--fill: 68%"></i></span>
+                <span class="board-value">POV 1 · -1</span>
+              </li>
+              <li class="board-row">
+                <span class="board-num">02</span>
+                <span class="board-copy"><strong>Grid</strong><small>Wide grid or mixed columns; width, gap, radius.</small></span>
+                <span class="board-meter" aria-hidden="true"><i style="--fill: 46%"></i></span>
+                <span class="board-value">MIXED</span>
+              </li>
+              <li class="board-row">
+                <span class="board-num">03</span>
+                <span class="board-copy"><strong>Focus</strong><small>Places the strongest titles where you point.</small></span>
+                <span class="board-meter" aria-hidden="true"><i style="--fill: 74%"></i></span>
+                <span class="board-value">R 0.35</span>
+              </li>
+              <li class="board-row">
+                <span class="board-num">04</span>
+                <span class="board-copy"><strong>Depth of field</strong><small>Sharp at the focal point, soft toward the edges.</small></span>
+                <span class="board-meter" aria-hidden="true"><i style="--fill: 55%"></i></span>
+                <span class="board-value">10 PX</span>
+              </li>
+              <li class="board-row">
+                <span class="board-num">05</span>
+                <span class="board-copy"><strong>Light</strong><small>Fade ramps, accent glow and overlay toggle.</small></span>
+                <span class="board-meter" aria-hidden="true"><i style="--fill: 62%"></i></span>
+                <span class="board-value">#143C50</span>
+              </li>
+              <li class="board-row">
+                <span class="board-num">06</span>
+                <span class="board-copy"><strong>Output</strong><small>1080p or 4K, JPG or PNG, named your way.</small></span>
+                <span class="board-meter" aria-hidden="true"><i style="--fill: 84%"></i></span>
+                <span class="board-value">3840 × 2160</span>
+              </li>
+            </ul>
+            <div class="board-foot">
+              <span class="board-status"><i class="live-dot" aria-hidden="true"></i> Live preview</span>
+              <code>facet render --preset recipes/&lt;id&gt;.json</code>
+            </div>
+          </div>
+
+          <div class="workbench-copy" data-reveal>
+            <article class="workbench-feature">
+              <span class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#i-sliders"/></svg></span>
+              <div>
+                <h3>Any TMDb doorway</h3>
+                <p>
+                  Networks, streaming providers, studios, people, genres, keywords and
+                  collections — plus curated charts and public MDBList URLs. Filter to film,
+                  TV or both, then set pool size and ranking.
+                </p>
+                <ul class="source-pills" aria-label="Supported sources">
+                  <li>Networks</li>
+                  <li>Providers</li>
+                  <li>Studios</li>
+                  <li>People</li>
+                  <li>Genres</li>
+                  <li>Keywords</li>
+                  <li>Collections</li>
+                  <li>Curated</li>
+                  <li>MDBList</li>
+                </ul>
+              </div>
+            </article>
+            <article class="workbench-feature">
+              <span class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#i-eye"/></svg></span>
+              <div>
+                <h3>Look, don't wait</h3>
+                <p>
+                  Guides mark the focal cluster, sharp point and POV while sequence-numbered
+                  1280 × 720 previews keep rapid slider moves from overwriting a newer frame.
+                  Four starting looks are always one click away.
+                </p>
+              </div>
+            </article>
+            <article class="workbench-feature">
+              <span class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#i-save"/></svg></span>
+              <div>
+                <h3>A look worth keeping</h3>
+                <p>
+                  Save a draft as a plain Preset recipe in <code>recipes/</code>, copy its
+                  JSON, or reload it later in Studio and from the CLI. Final frames land in
+                  <code>studio-output/</code> at 1080p or 4K.
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== LOGO CARDS ============================== -->
+    <section class="studio-section section studio-cards" id="logo-cards" aria-labelledby="cards-title">
+      <div class="section-inner">
+        <header class="studio-section-head" data-reveal>
+          <p class="eyebrow"><span class="eyebrow-num">02</span> Logo cards</p>
+          <div class="section-head-row">
+            <h2 id="cards-title">The wall, cut down <em>to a mark.</em></h2>
+            <p class="section-lede">
+              Switch the Studio to Logo cards and a wall of backdrops becomes a single brand
+              statement: a network or studio logo, placed by hand over a controlled wash of
+              colour.
+            </p>
+          </div>
+        </header>
+
+        <div class="cards-grid">
+          <div class="cards-copy" data-reveal>
+            <ul class="studio-points">
+              <li>
+                <span class="point-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-card"/></svg></span>
+                <div>
+                  <h3>Local library &amp; uploads</h3>
+                  <p>Scan logos already in your collections tree, search or filter by networks and companies, or drop in a transparent PNG, JPG or WebP kept in memory only.</p>
+                </div>
+              </li>
+              <li>
+                <span class="point-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-layers"/></svg></span>
+                <div>
+                  <h3>Three canvases, five grounds</h3>
+                  <p>Landscape 16:9, square 1:1 or portrait 9:16 with Clear, Solid, Linear, Radial or Dual backgrounds — every colour and coordinate editable.</p>
+                </div>
+              </li>
+              <li>
+                <span class="point-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-sliders"/></svg></span>
+                <div>
+                  <h3>Placement by eye or by number</h3>
+                  <p>Drag the logo across the stage, nudge with arrow keys, or dial in scale, margin, opacity and offsets. Guides show the margin box, centre mark and bounds.</p>
+                </div>
+              </li>
+              <li>
+                <span class="point-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-save"/></svg></span>
+                <div>
+                  <h3>Card recipes &amp; a legacy bridge</h3>
+                  <p>Save card looks to <code>recipes/cards/</code>, copy recipe JSON or the legacy background spec, and render 1080p/4K PNG or JPG into <code>studio-output/cards/</code>.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <figure class="studio-card-figure" data-reveal>
+            <div class="figure-mount">
+              <i class="reg reg-tl" aria-hidden="true"></i>
+              <i class="reg reg-tr" aria-hidden="true"></i>
+              <i class="reg reg-bl" aria-hidden="true"></i>
+              <i class="reg reg-br" aria-hidden="true"></i>
+              <img src="studio-cards.jpg" width="1440" height="900" alt="Facet Studio Logo cards workbench editing the Netflix logo on a linear charcoal background, with the logo library, guides and placement controls visible." loading="lazy">
+            </div>
+            <figcaption>
+              <span class="fig-no">Fig. 02</span>
+              <span class="fig-name">Logo cards workbench</span>
+              <span class="fig-meta">Netflix · Color 1 · 1920 × 1080 PNG</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== QUICK START ============================== -->
+    <section class="studio-section section studio-start" id="quick-start" aria-labelledby="start-title">
+      <div class="section-inner">
+        <header class="studio-section-head" data-reveal>
+          <p class="eyebrow"><span class="eyebrow-num">03</span> Quick start</p>
+          <div class="section-head-row">
+            <h2 id="start-title">From clone <em>to frame.</em></h2>
+            <p class="section-lede">
+              Studio ships in the same <code>pip install -e .</code> as the CLI. You need
+              Python 3.10+ and a TMDb API key; Fanart.tv and MDBList keys are optional and
+              unlock richer artwork and list imports.
+            </p>
+          </div>
+        </header>
+
+        <div class="start-grid">
+          <div class="terminal-card" data-reveal>
+            <div class="terminal-head">
+              <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="terminal-title">~/facet — terminal</span>
+              <button class="code-copy" id="copy-install" type="button" data-copy="git clone https://github.com/prsmstudio/facet.git&#10;cd facet&#10;python -m venv .venv&#10;source .venv/bin/activate&#10;pip install -e .&#10;cp .env.example .env&#10;facet studio">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre class="terminal-body" aria-label="Install and launch Facet Studio"><code><span class="t-line"><span class="t-prompt">$</span> git clone https://github.com/prsmstudio/facet.git</span>
+<span class="t-line"><span class="t-prompt">$</span> cd facet</span>
+<span class="t-line"><span class="t-prompt">$</span> python -m venv .venv</span>
+<span class="t-line"><span class="t-prompt">$</span> source .venv/bin/activate  <span class="t-comment"># Windows: .venv\Scripts\activate</span></span>
+<span class="t-line"><span class="t-prompt">$</span> pip install -e .</span>
+<span class="t-line"><span class="t-prompt">$</span> cp .env.example .env       <span class="t-comment"># add TMDB_API_KEY (+ optional keys)</span></span>
+<span class="t-line"><span class="t-prompt">$</span> facet studio</span>
+<span class="t-line t-out">→ http://127.0.0.1:8787/</span></code></pre>
+            <div class="terminal-foot">
+              <span class="board-status"><i class="live-dot" aria-hidden="true"></i> Opens in your browser</span>
+              <span>Keys load from <code>.env</code> — never committed, never sent to the page.</span>
+            </div>
+          </div>
+
+          <ol class="start-steps" data-reveal>
+            <li>
+              <span class="step-num">01</span>
+              <div>
+                <h3>Pick a source</h3>
+                <p>Choose a TMDb entity, a curated chart or an MDBList URL, then set how many titles to pool.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">02</span>
+              <div>
+                <h3>Tune the frame</h3>
+                <p>Work through Camera, Grid, Focus, Depth of field, Light and Output while the preview keeps up.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">03</span>
+              <div>
+                <h3>Save the look</h3>
+                <p>Write a Preset recipe to <code>recipes/</code>; render it again from Studio or with <code>facet render --preset</code>.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">04</span>
+              <div>
+                <h3>Render final</h3>
+                <p>Export 1080p or 4K JPG/PNG to <code>studio-output/</code>, or switch to Logo cards for brand cards.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="local-strip" data-reveal>
+          <div class="local-lead">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Local by design</p>
+            <h3>No account. No cloud render. <em>No key in the browser.</em></h3>
+          </div>
+          <ul class="local-facts">
+            <li>
+              <span class="point-kicker">Keys</span>
+              <span>Read inside the local Python process; the page only knows whether each key is present.</span>
+            </li>
+            <li>
+              <span class="point-kicker">Files</span>
+              <span>Renders land in <code>studio-output/</code>, saved looks in <code>recipes/</code> — both stay git-ignored.</span>
+            </li>
+            <li>
+              <span class="point-kicker">Boundary</span>
+              <span>Binds to <code>127.0.0.1:8787</code> by default: a single-user workbench, not a hosted service.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== FINAL CTA ============================== -->
+    <section class="studio-final" aria-labelledby="final-title">
+      <div class="section-inner">
+        <div class="studio-final-card" data-reveal>
+          <p class="eyebrow"><span class="eyebrow-dot"></span> Two doors, one engine</p>
+          <h2 id="final-title">Take a wall off the shelf, <em>or make it your own.</em></h2>
+          <p>
+            Every collection in the gallery was rendered by the same engine waiting behind
+            <code>facet studio</code>. Browse the published cuts, or bring your own source to
+            the light table.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="index.html">
+              Browse the gallery
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/prsmstudio/facet#studio-ui" target="_blank" rel="noopener">
+              Read the Studio guide
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <svg class="mark mark-lg" viewBox="0 0 30000 30000" aria-hidden="true">
+            <path class="mark-grid" d="M20292.48 0.53l0 307.4 307.4 -307.4 70.7 0 35.35 35.35 -413.45 413.45 0 2568.07 3016.87 -3016.87 70.72 0 35.34 35.34 -3122.93 3122.93 0 5856.29 9700.39 0 0 100 -9700.39 0 0 1762.76 9700.39 0 0 100 -9700.39 0 0 3032.83 9700.39 0 0 100 -9700.39 0 0 1762.77 9700.39 0 0 100 -9700.39 0 0 4901.07 9700.39 0 0 100 -9700.39 0 0 9026.01 -100 0 0 -9026.01 -10399.2 0 0 9026.01 -100 0 0 -9026.01 -7216.51 0 -2448.55 2448.55 -35.35 -35.35 0 -70.7 2342.5 -2342.5 -2342.5 0 0 -100 2442.5 0 4901.07 -4901.07 -2568.08 0 -4775.49 4775.49 0 -141.4 4634.09 -4634.09 -4634.09 0 0 -100 4734.09 0 1762.77 -1762.77 -6496.86 0 0 -100 6596.86 0 3032.83 -3032.83 -9629.69 0 0 -100 9700.41 0 0 -1762.76 -9700.41 0 0 -100 9700.41 0 0 -9014.56 100 0 0 9014.56 1792.04 0 8607.16 -8607.16 0 -407.4 100 0zm-100 20873.99l0 -4901.07 -10399.2 0 0 4901.07 10399.2 0zm-10499.2 0l0 -4901.07 -2215.44 0 -4901.07 4901.07 7116.51 0zm100 -11759.43l0 1692.04 1692.04 -1692.04 -1692.04 0zm10399.2 0l-5856.28 0 -1762.76 1762.76 7619.04 0 0 -1762.76zm-5997.68 0l-2568.08 0 -1762.76 1762.76 2568.08 0 1762.76 -1762.76zm-2468.08 -100l2568.08 0 5897.68 -5897.69 0 -2568.07 -8465.76 8465.76zm2709.48 0l5756.28 0 0 -5756.29 -5756.28 5756.29zm5756.28 1962.76l-7719.04 0 -2680.16 2680.16 0 352.67 10399.2 0 0 -3032.83zm-7860.44 0l-2538.76 0 0 2538.76 2538.76 -2538.76zm7860.44 3132.83l-10399.2 0 0 1762.77 10399.2 0 0 -1762.77zm-10499.2 0l-352.67 0 -1762.77 1762.77 2115.44 0 0 -1762.77zm-494.07 0l-2568.08 0 -1762.77 1762.77 2568.08 0 1762.77 -1762.77zm-2468.08 -100l2568.08 0 394.07 -394.07 0 -2568.08 -2962.15 2962.15zm2709.48 0l252.67 0 0 -252.67 -252.67 252.67z"/>
+            <polygon class="mark-f" points="20242.48,10927.85 20242.48,9065.09 11606.02,9065.09 9743.26,10927.85 9743.26,20919.04 11944.71,20935.97 11944.71,15923.45 20242.48,15923.45 20242.48,14060.68 11944.71,14060.68 11944.71,11435.88 12452.74,10927.85 "/>
+          </svg>
+          <div>
+            <p class="footer-name">Facet Studio</p>
+            <p class="footer-studio">A PRSM Studio project</p>
+          </div>
+        </div>
+        <p class="footer-blurb">
+          A local optical workbench for cinematic wallpaper collages and brand logo cards.
+          Artwork and logos belong to their respective studios and networks.
+        </p>
+      </div>
+      <div class="footer-bottom">
+        <span>Local-only · 127.0.0.1:8787</span>
+        <nav class="footer-nav" aria-label="Footer">
+          <a href="index.html">Gallery</a>
+          <a href="index.html#developers">Direct links</a>
+          <a href="https://github.com/prsmstudio/facet#studio-ui" target="_blank" rel="noopener">Studio guide</a>
+          <a href="https://github.com/prsmstudio/facet" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDb</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="grain-fixed" aria-hidden="true"></div>
+
+  <noscript>
+    <style>[data-reveal] { opacity: 1; transform: none; }</style>
+  </noscript>
+
+  <script src="studio.js" defer></script>
+</body>
+</html>

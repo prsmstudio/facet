@@ -1,9 +1,14 @@
 # Facet
 
-**Cinematic media backdrops by [PRSM Studio](https://github.com/prsmstudio).**  
-Facet turns TMDb metadata into faceted wallpaper collages - four stable compositions, two resolutions, direct image links for media apps, and a local browser Studio for tuning new looks and composing brand logo cards without touching code. Published media lives on the `media` branch of `prsmstudio/facet`, kept fresh by a daily two-lane Periodic backdrops workflow with monthly history compaction.
+**Cinematic media backdrops and brand logo cards by [PRSM Studio](https://github.com/prsmstudio).**
+
+Facet turns TMDb metadata into faceted wallpaper collages - four stable compositions, two resolutions and direct image links your media apps can use - and ships a local browser Studio for tuning new looks and composing brand logo cards without touching code.
+
+[Browse the gallery](https://prsmstudio.github.io/facet/) · [Explore the Studio](https://prsmstudio.github.io/facet/studio.html) · [Run it locally](#quick-start)
 
 > Previously four stand-alone scripts (`backdrop_T1.py`, `backdrop_T1_flat.py`, `backdrop_T2.py`, `backdrop_T2_flat.py`) in `prism-wallpapers`. Facet keeps the exact same look and output paths while sharing one renderer, JSON presets, a catalog generator and a static gallery.
+
+## Gallery
 
 ![Facet — every title, cut to fit.](docs/preview-hero.jpg)
 
@@ -11,10 +16,26 @@ Facet turns TMDb metadata into faceted wallpaper collages - four stable composit
 | --- | --- |
 | ![Facet catalog](docs/preview-catalog.jpg) | ![Facet lightbox](docs/preview-lightbox.jpg) |
 
+**119 collections · 952 backdrops · 294 logos · 870 cards**, published from the `media` branch of `prsmstudio/facet`, served through jsDelivr and kept fresh by a daily two-lane Periodic backdrops workflow with monthly history compaction. The static gallery in `site/` offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox and one-click copy for every 1080p/4K direct link. No install, no keys, no build step.
+
+[Open the live gallery](https://prsmstudio.github.io/facet/) · [Catalog & static gallery](#catalog--static-gallery) · [Output layout & direct links](#output-layout--direct-links)
+
+## Studio
+
+| Backdrop workbench | Logo cards |
+| --- | --- |
+| ![Facet Studio — backdrop workbench](docs/preview-studio.jpg) | ![Facet Studio — logo cards workbench](docs/preview-studio-cards.jpg) |
+
+`facet studio` starts a local FastAPI workbench on `127.0.0.1:8787` that renders every preview and final frame with the same Python engine as the CLI. Bring any TMDb source — networks, providers, studios, people, genres, keywords, collections, curated charts or MDBList lists — shape camera, grid, focus, depth of field and light against a live preview, save the look as a reusable recipe and render 1080p or 4K finals. Switch to **Logo cards** to turn the shared brand library into landscape, square or portrait cards with five background styles and drag-to-place logos. No account, no cloud render, and API keys never leave your machine.
+
+[Open the Studio showcase](https://prsmstudio.github.io/facet/studio.html) · [Install & launch](#quick-start) · [Studio UI reference](#studio-ui)
+
 ---
 
 ## Contents
 
+- [Gallery](#gallery)
+- [Studio](#studio)
 - [Quick start](#quick-start)
 - [Render backdrops](#render-backdrops)
 - [Presets & tuning](#presets--tuning)
@@ -184,7 +205,7 @@ facet studio --no-open --port 8790 --recipes-dir looks --output-dir renders
 | `--recipes-dir DIR` | `./recipes` | Where saved looks (recipe JSON files) are written |
 | `--output-dir DIR` | `./studio-output` | Where final renders are written |
 
-![Facet Studio — local optical workbench](docs/preview-studio.jpg)
+![Facet Studio — backdrop workbench](docs/preview-studio.jpg)
 
 ### Sources
 
@@ -210,6 +231,8 @@ facet studio --no-open --port 8790 --recipes-dir looks --output-dir renders
 - Draft settings and UI toggles are stored in browser `localStorage` under `facet.studio.v1`. Guides and overlay toggles are UI preferences; saves and renders are explicit actions.
 
 ### Logo cards
+
+![Facet Studio — logo cards workbench](docs/preview-studio-cards.jpg)
 
 The header mode switch toggles between **Backdrops** and **Logo cards** (`/#cards`). The card workbench is a separate editor with its own draft storage (`facet.studio.cards.v1`) and the same local-only rules as the backdrop Studio. It ports the legacy `logo_cards.py` background engines to Python/numpy and adds square and portrait canvases plus free logo placement.
 
@@ -310,7 +333,9 @@ python -m http.server 8765 --directory site
 # open http://127.0.0.1:8765/
 ```
 
-The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections` and indexes **119 collections · 952 backdrops · 294 logos · 870 cards**. The gallery itself is plain HTML/CSS/JS in [`site/`](site) and reads `site/catalog.json`. It offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox (`←`/`→` to flip, `/` to focus search), copy-link buttons for every variant and asset, and deep links such as `?v=t2&r=4k&c=networks#item/networks/213-netflix`. No framework, no build step, no API keys in the browser. The page ships the grid-`F` favicon (SVG, ICO fallback and Apple touch icon with cache-busting URLs) plus Open Graph/Twitter preview metadata pointing at `site/og-card.jpg`, and README previews in `docs/` are captured from this gallery.
+The committed `catalog.json` uses the default base URL `https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections` and indexes **119 collections · 952 backdrops · 294 logos · 870 cards**. The gallery itself is plain HTML/CSS/JS in [`site/`](site) and reads `site/catalog.json`. It offers search, category filters, composition and resolution switches, a keyboard-friendly lightbox (`←`/`→` to flip, `/` to focus search), copy-link buttons for every variant and asset, and deep links such as `?v=t2&r=4k&c=networks#item/networks/213-netflix`. No framework, no build step, no API keys in the browser. The page ships the grid-`F` favicon (SVG, ICO fallback and Apple touch icon with cache-busting URLs) plus Open Graph/Twitter preview metadata pointing at `site/og-card.jpg`, and README previews in `docs/` are captured from this gallery and the Studio.
+
+The **Studio** tab opens [`site/studio.html`](https://prsmstudio.github.io/facet/studio.html), a static showcase for the local workbench: mounted Studio screenshots, the six optical dials, Logo cards highlights, a copyable setup terminal and a local-only boundary statement. It is a showcase, not a hosted editor - the real Studio is the FastAPI app you run with `facet studio`, because previews and renders need your machine, your TMDb keys and local files.
 
 ### Publishing
 
@@ -366,7 +391,7 @@ facet/
 │  ├─ paths.py              # project paths + env overrides
 │  ├─ sources/              # tmdb.py, fanart.py (disk-cached), images.py, mdblist.py
 │  └─ studio/               # FastAPI app, jobs, sources, recipes, cards.py logo library, assets/ UI
-├─ site/                    # static gallery (index.html, styles.css, app.js, catalog.json)
+├─ site/                    # static gallery + Studio showcase (index.html, studio.html, styles.css, studio.css, app.js, studio.js, catalog.json)
 ├─ tests/                   # stdlib unittest suite (test_facet.py, test_cards.py, test_periodic.py, test_studio.py)
 ├─ catalog.json             # catalog generated at repo root
 ├─ pyproject.toml
@@ -432,7 +457,7 @@ The old `prism-wallpapers` repo and its generated URLs were left untouched. For 
 - **Fanart responses are cached** alongside TMDb responses, so repeat renders don't re-hit Fanart for every title.
 - **Config cleanup:** duplicate/dead knobs (`PERSPECTIVE_V`, `PERSPECTIVE_H`, `PRIORITY_ZONE`, duplicate `show_grad`, unused `file_4k` / `file_1080p`) were removed in favour of the single preset schema above.
 - **One renderer:** the four near-duplicate scripts became one layout/render pipeline plus JSON presets; the repeated tile pools and perspective code can no longer drift apart.
-- **Local Studio:** `facet studio` adds a local-only browser workbench over the same renderer, with live previews, all TMDb source types, MDBList import, saved looks and final 1080p/4K renders. API keys never reach the browser.
+- **Local Studio:** `facet studio` adds a local-only browser workbench over the same renderer, with live previews, all TMDb source types, MDBList import, saved looks and final 1080p/4K renders. API keys never reach the browser. The static site's **Studio** tab (`site/studio.html`) shows the workbench, Logo cards mode and the local setup path without pretending the editor is hosted.
 - **Logo card workbench:** a second Studio mode turns brand logos into cards using the legacy `logo_cards.py` background engines (linear, radial, dual, solid, transparent), now with square and portrait canvases, free logo placement (drag, arrow keys or numeric nudge/scale/margin/opacity), uploads, saved card looks and 1080p/4K PNG or JPG renders. The legacy background-string grammar is preserved for publishing compatibility; legacy per-logo placement tweaks are offered as an optional one-click action rather than applied silently.
 - **Person sources read combined credits:** TMDb `/discover` ignores `with_people` for TV, which could surface unrelated popular shows. Person sources now read `/person/{id}/combined_credits` (cast and crew), filtered to films, series or both.
 - **Perspective fills to the vanishing point:** `warp_strength` is normalized so `1.0` is the full keystone, and the layout renders as many extra posters as the perspective preimage needs, so strong perspective no longer runs into black corners or folds.

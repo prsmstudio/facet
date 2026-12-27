@@ -261,6 +261,14 @@ a {
   transform: scaleX(1);
 }
 
+.site-nav a[aria-current="page"] {
+  color: var(--paper);
+}
+
+.site-nav a[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
 .site-nav .nav-github {
   display: inline-flex;
   align-items: center;
@@ -2173,7 +2181,7 @@ dialog.lightbox::backdrop {
     font-size: 12.5px;
   }
 
-  .site-nav a[href="#developers"] {
+  .site-nav .nav-developers {
     display: none;
   }
 
@@ -2269,7 +2277,7 @@ dialog.lightbox::backdrop {
 }
 
 @media (max-width: 480px) {
-  .site-nav a[href="#catalog"] {
+  .site-nav .nav-catalog {
     display: none;
   }
 
