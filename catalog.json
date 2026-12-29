@@ -3,7 +3,7 @@
   "studio": "PRSM Studio",
   "schema_version": 1,
   "base_url": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections",
-  "generated_at": "2026-12-28T04:20:09Z",
+  "generated_at": "2026-12-29T05:19:48Z",
   "counts": {
     "items": 119,
     "by_category": {
@@ -540,20 +540,20 @@
       "assets": {
         "backdrops": {
           "t1": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t1_4k.jpg?v=44029536",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t1_1080p.jpg?v=ff6d77e7"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t1_4k.jpg?v=3f7d7c9f",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t1_1080p.jpg?v=e08b46b4"
           },
           "t1_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t1_flat_4k.jpg?v=64893d31",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t1_flat_1080p.jpg?v=4215882a"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t1_flat_4k.jpg?v=39525588",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t1_flat_1080p.jpg?v=9ffe71cd"
           },
           "t2": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t2_4k.jpg?v=0606a105",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t2_1080p.jpg?v=b4b5c1c1"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t2_4k.jpg?v=301eff74",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t2_1080p.jpg?v=40c6e009"
           },
           "t2_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t2_flat_4k.jpg?v=a6d4fc50",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t2_flat_1080p.jpg?v=7d6e25bc"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t2_flat_4k.jpg?v=36f726c5",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2-abc/backdrops/t2_flat_1080p.jpg?v=530c6899"
           }
         },
         "logos": {
@@ -595,20 +595,20 @@
       "assets": {
         "backdrops": {
           "t1": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t1_4k.jpg?v=099600bf",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t1_1080p.jpg?v=3296a872"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t1_4k.jpg?v=00bde46a",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t1_1080p.jpg?v=8d6f3b7b"
           },
           "t1_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t1_flat_4k.jpg?v=019c1699",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t1_flat_1080p.jpg?v=e2345bd3"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t1_flat_4k.jpg?v=8e4429dd",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t1_flat_1080p.jpg?v=e955f11a"
           },
           "t2": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t2_4k.jpg?v=4c176c87",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t2_1080p.jpg?v=0af84043"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t2_4k.jpg?v=c146b926",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t2_1080p.jpg?v=0dd15349"
           },
           "t2_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t2_flat_4k.jpg?v=1d86e33f",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t2_flat_1080p.jpg?v=272b2005"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t2_flat_4k.jpg?v=bcc5b0d6",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/213-netflix/backdrops/t2_flat_1080p.jpg?v=16100f4c"
           }
         },
         "logos": {
@@ -653,20 +653,20 @@
       "assets": {
         "backdrops": {
           "t1": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t1_4k.jpg?v=c31aeb91",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t1_1080p.jpg?v=61dbd047"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t1_4k.jpg?v=b11410de",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t1_1080p.jpg?v=9aebeb70"
           },
           "t1_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t1_flat_4k.jpg?v=4522d915",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t1_flat_1080p.jpg?v=1a175fda"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t1_flat_4k.jpg?v=9dd13797",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t1_flat_1080p.jpg?v=ba370c6e"
           },
           "t2": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t2_4k.jpg?v=c0a9cbad",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t2_1080p.jpg?v=b7516d2a"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t2_4k.jpg?v=24a88804",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t2_1080p.jpg?v=4ea00d7e"
           },
           "t2_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t2_flat_4k.jpg?v=9c95868f",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t2_flat_1080p.jpg?v=42e5e428"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t2_flat_4k.jpg?v=22fd8576",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2552-apple-tv/backdrops/t2_flat_1080p.jpg?v=1c89a6ef"
           }
         },
         "logos": {
@@ -717,20 +717,20 @@
       "assets": {
         "backdrops": {
           "t1": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t1_4k.jpg?v=c96b37da",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t1_1080p.jpg?v=77d72b3f"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t1_4k.jpg?v=c71332f5",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t1_1080p.jpg?v=fc38b7d5"
           },
           "t1_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t1_flat_4k.jpg?v=7473d8c1",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t1_flat_1080p.jpg?v=c44dd1b9"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t1_flat_4k.jpg?v=389d1666",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t1_flat_1080p.jpg?v=367003a0"
           },
           "t2": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t2_4k.jpg?v=48da5248",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t2_1080p.jpg?v=8bdacc29"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t2_4k.jpg?v=b888ba80",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t2_1080p.jpg?v=deced800"
           },
           "t2_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t2_flat_4k.jpg?v=464b16c1",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t2_flat_1080p.jpg?v=106e499f"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t2_flat_4k.jpg?v=7248dc2a",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/networks/2739-disney/backdrops/t2_flat_1080p.jpg?v=c57fb7a0"
           }
         },
         "logos": {
@@ -3319,20 +3319,20 @@
       "assets": {
         "backdrops": {
           "t1": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t1_4k.jpg?v=d495c53f",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t1_1080p.jpg?v=705aa874"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t1_4k.jpg?v=62b643c8",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t1_1080p.jpg?v=c6f101e0"
           },
           "t1_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t1_flat_4k.jpg?v=c782799e",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t1_flat_1080p.jpg?v=d5e6db22"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t1_flat_4k.jpg?v=f14f3f06",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t1_flat_1080p.jpg?v=7efec7b0"
           },
           "t2": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t2_4k.jpg?v=4ed68188",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t2_1080p.jpg?v=a8335b9e"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t2_4k.jpg?v=3e8b3322",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t2_1080p.jpg?v=7a5481bc"
           },
           "t2_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t2_flat_4k.jpg?v=be4d0357",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t2_flat_1080p.jpg?v=3bd31d13"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t2_flat_4k.jpg?v=0722f8e2",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/17981-at-x/backdrops/t2_flat_1080p.jpg?v=65963ae4"
           }
         },
         "logos": {
@@ -3377,20 +3377,20 @@
       "assets": {
         "backdrops": {
           "t1": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t1_4k.jpg?v=11fafba3",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t1_1080p.jpg?v=a7fc149b"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t1_4k.jpg?v=4b8c2a0e",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t1_1080p.jpg?v=90c27186"
           },
           "t1_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t1_flat_4k.jpg?v=e1d6aae9",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t1_flat_1080p.jpg?v=c2aa8194"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t1_flat_4k.jpg?v=fd54def2",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t1_flat_1080p.jpg?v=4e9411d0"
           },
           "t2": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t2_4k.jpg?v=297333b7",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t2_1080p.jpg?v=05f2c6ba"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t2_4k.jpg?v=a7ec079e",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t2_1080p.jpg?v=565536a6"
           },
           "t2_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t2_flat_4k.jpg?v=83f9cc15",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t2_flat_1080p.jpg?v=d191ba2c"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t2_flat_4k.jpg?v=75dbcaf4",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/198847-crunchyroll/backdrops/t2_flat_1080p.jpg?v=7443b7ef"
           }
         },
         "logos": {
@@ -3447,20 +3447,20 @@
       "assets": {
         "backdrops": {
           "t1": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t1_4k.jpg?v=8b469552",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t1_1080p.jpg?v=d9b90100"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t1_4k.jpg?v=afa3ea9d",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t1_1080p.jpg?v=53441cf1"
           },
           "t1_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t1_flat_4k.jpg?v=a5b7498b",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t1_flat_1080p.jpg?v=2d209bf4"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t1_flat_4k.jpg?v=69fdde24",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t1_flat_1080p.jpg?v=abdf5ee2"
           },
           "t2": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t2_4k.jpg?v=cdd38918",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t2_1080p.jpg?v=11e89dd1"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t2_4k.jpg?v=f088e18c",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t2_1080p.jpg?v=0a126b76"
           },
           "t2_flat": {
-            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t2_flat_4k.jpg?v=5577a19b",
-            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t2_flat_1080p.jpg?v=bd3c0694"
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t2_flat_4k.jpg?v=62edef91",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/companies/2-walt-disney-pictures/backdrops/t2_flat_1080p.jpg?v=86566910"
           }
         },
         "logos": {
