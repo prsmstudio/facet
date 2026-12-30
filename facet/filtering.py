@@ -1,6 +1,6 @@
 """Content safety filter (adult / low-quality titles).
 
-Applied to every TMDb/MDBList result before image fetching. Three layers:
+Applied to every TMDb, MDBList and Letterboxd result before image fetching. Three layers:
 
 * Text rules on title fields and overview (word-boundary keywords, multi-word
   phrases such as ``adult film`` / ``sex worker`` / ``erotic thriller``, and

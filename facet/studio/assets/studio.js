@@ -659,7 +659,7 @@
     const needsReload =
       Boolean(state.source) &&
       (Number(state.source.fetch_count) !== Number(state.preset.fetch_count) ||
-        (state.source.type !== "mdblist" &&
+        (!isUrlSource(state.source.type) &&
           state.source.score_mode !== state.preset.score_mode));
 
     if (needsReload) {
@@ -788,7 +788,7 @@
   function renderStageStats() {
     if (!state.source || !state.meta) return;
     const parts = [`${state.source.title_count} titles`];
-    if (state.source.type !== "mdblist" && state.source.type !== "collection" && state.source.type !== "curated") {
+    if (sourceInfo(state.source.type).supports_media) {
       parts.push(mediaLabel(state.source.media));
     }
     parts.push(`draft ${state.meta.preview.width}×${state.meta.preview.height}`);
@@ -914,6 +914,10 @@
     return (state.meta && state.meta.source_types.find((row) => row.id === type)) || state.meta.source_types[0];
   }
 
+  function isUrlSource(type = state.sourceType) {
+    return sourceInfo(type).input === "url";
+  }
+
   function populateSourceTypes() {
     el["source-type"].innerHTML = state.meta.source_types
       .map((row) => `<option value="${esc(row.id)}">${esc(row.label)}</option>`)
@@ -947,14 +951,14 @@
     el["curated-wrap"].hidden = !isCurated;
     el["id-wrap"].hidden = isCurated;
     el["media-opt"].hidden = !info.supports_media;
-    el["ranking-opt"].hidden = info.id === "mdblist";
+    el["ranking-opt"].hidden = isUrl;
     if (searchable) {
       el["source-search"].placeholder = `Search ${info.label.toLowerCase()}…`;
     }
 
     if (isUrl) {
-      el["source-id-label"].textContent = "MDBList URL";
-      el["source-id"].placeholder = info.placeholder || "https://mdblist.com/lists/…";
+      el["source-id-label"].textContent = info.label;
+      el["source-id"].placeholder = info.placeholder || "https://…";
       el["source-id"].removeAttribute("inputmode");
       el["load-source"].textContent = "Import";
       el["id-wrap"].hidden = false;
@@ -1013,7 +1017,7 @@
       box.hidden = false;
       const source = state.source;
       const ids = source.ids && source.ids.length ? ` · ${esc(source.ids.join(", "))}` : "";
-      const media = source.type === "collection" ? "Films only" : mediaLabel(source.media);
+      const media = source.type === "collection" || source.type === "director" ? "Films only" : mediaLabel(source.media);
       const missing = source.failed_images ? `${source.failed_images} without artwork` : "artwork ready";
       const rows = (source.titles || [])
         .map((row) => `<li><span class="st-name">${esc(row.name)}</span><span class="st-year">${esc(row.year || (row.kind === "tv" ? "TV" : "Film"))}</span></li>`)
@@ -1038,7 +1042,7 @@
     const type = info.id;
     let ids = [];
     let url = null;
-    if (type === "mdblist") {
+    if (info.input === "url") {
       url = String(input.url || "").trim();
     } else if (type === "curated") {
       ids = [String(input.ids && input.ids[0] ? input.ids[0] : state.activeCurated || "")].filter(Boolean);
@@ -1127,8 +1131,8 @@
     el["source-type"].value = info.id;
     state.sourceInput = {
       type: info.id,
-      ids: info.id === "mdblist" || info.id === "curated" ? [] : (input.ids || []).map((id) => String(id)),
-      url: info.id === "mdblist" ? String(input.url || "").trim() : null,
+      ids: info.input === "url" || info.id === "curated" ? [] : (input.ids || []).map((id) => String(id)),
+      url: info.input === "url" ? String(input.url || "").trim() : null,
     };
     if (info.id === "curated" && input.ids && input.ids[0]) state.activeCurated = String(input.ids[0]);
 
@@ -1581,14 +1585,17 @@
       loadSource({ type: "curated", ids: [state.activeCurated] });
       return;
     }
-    if (info.id === "mdblist") {
+    if (info.input === "url") {
       const url = el["source-id"].value.trim();
       if (!url) {
-        toast("Paste an MDBList URL first.", true);
+        toast(
+          info.id === "mdblist" ? "Paste an MDBList URL first." : "Paste a Letterboxd list URL first.",
+          true,
+        );
         el["source-id"].focus();
         return;
       }
-      loadSource({ type: "mdblist", ids: [], url });
+      loadSource({ type: info.id, ids: [], url });
       return;
     }
     const raw = el["source-id"].value.trim();
@@ -1727,7 +1734,7 @@
       state.preset.score_mode = value;
       markDirty();
       persistState();
-      if (state.sourceInput && state.sourceInput.type !== "mdblist") reloadSourceFromInput();
+      if (state.sourceInput && !isUrlSource(state.sourceInput.type)) reloadSourceFromInput();
     });
     el["source-media"].addEventListener("change", () => {
       state.sourceMedia = ["all", "movies", "tv"].includes(el["source-media"].value)

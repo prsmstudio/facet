@@ -27,8 +27,10 @@ CATEGORY_TYPE = {
     "keywords": "keyword",
     "collections": "collection",
     "people": "person",
+    "directors": "director",
     "curated": "curated",
     "mdblist": "mdblist",
+    "letterboxd": "letterboxd",
 }
 
 CATEGORY_ORDER = [
@@ -39,8 +41,10 @@ CATEGORY_ORDER = [
     "keywords",
     "collections",
     "people",
+    "directors",
     "curated",
     "mdblist",
+    "letterboxd",
 ]
 
 CURATED_NAMES = {
@@ -182,7 +186,7 @@ def _parse_item_dir(category: str, item_dir: Path) -> dict[str, Any]:
     if category == "curated":
         slug = raw_name
         name = CURATED_NAMES.get(raw_name.lower(), humanize_slug(raw_name))
-    elif category == "mdblist":
+    elif category in ("mdblist", "letterboxd"):
         slug = raw_name
         name = humanize_slug(raw_name)
     else:

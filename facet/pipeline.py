@@ -17,7 +17,8 @@ from .paths import default_collections_dir
 from .render import apply_dof, apply_gradient, perspective_warp, save_image
 from .scoring import score_title
 from .sources.images import resolve_image
-from .sources.mdblist import fetch_mdblist_items
+from .sources.letterboxd import fetch_letterboxd_items, parse_letterboxd_url
+from .sources.mdblist import fetch_mdblist_items, parse_mdblist_url
 from .sources.tmdb import fetch_label, fetch_titles, normalize_id_type, resolve_entity_name
 
 
@@ -33,7 +34,18 @@ _CATEGORY_SUBFOLDERS = {
     "keyword": "keywords",
     "collection": "collections",
     "person": "people",
+    "director": "directors",
 }
+
+
+def url_list_source(url: str) -> str:
+    """Return ``"letterboxd"`` or ``"mdblist"`` for an imported list URL/shorthand."""
+    text = (url or "").strip()
+    if "letterboxd.com" in text.lower() or re.match(r"^[^/\s]+/list/[^/\s]+/?$", text):
+        parse_letterboxd_url(text)
+        return "letterboxd"
+    parse_mdblist_url(text)
+    return "mdblist"
 
 
 def output_dir_for(
@@ -42,14 +54,16 @@ def output_dir_for(
     collections_dir: str | Path | None = None,
     output_override: str | Path | None = None,
     mdblist_label: str | None = None,
+    letterboxd_label: str | None = None,
 ) -> Path:
     """Resolve the final backdrops directory.
 
     Priority:
       1. explicit ``output_override`` (``--output``)
       2. MDBList -> ``collections/mdblist/<label>/backdrops``
-      3. Curated -> ``collections/curated/<keyword>/backdrops``
-      4. Entity -> ``collections/<category>/<id[-suffix]>-<slug>/backdrops``
+      3. Letterboxd -> ``collections/letterboxd/<label>/backdrops``
+      4. Curated -> ``collections/curated/<keyword>/backdrops``
+      5. Entity -> ``collections/<category>/<id[-suffix]>-<slug>/backdrops``
     """
     if output_override:
         return Path(output_override)
@@ -57,9 +71,11 @@ def output_dir_for(
 
     if mdblist_label:
         return base / "mdblist" / slugify(mdblist_label) / "backdrops"
+    if letterboxd_label:
+        return base / "letterboxd" / slugify(letterboxd_label) / "backdrops"
 
     if not tmdb_ids:
-        raise ValueError("tmdb_ids are required unless MDBList or --output is used")
+        raise ValueError("tmdb_ids are required unless a list URL or --output is used")
 
     id_type_norm = normalize_id_type(id_type)
     raw_id = str(tmdb_ids[0])
@@ -133,7 +149,7 @@ def compose_image(
 def render_preset(
     tmdb_ids: list[str] | None,
     id_type: str | None,
-    mdblist_url: str | None,
+    list_url: str | None,
     preset: Preset,
     *,
     sort: str = "score.desc",
@@ -144,24 +160,49 @@ def render_preset(
     resolution: str = "both",
     accent_override: list[int] | tuple[int, int, int] | None = None,
 ) -> list[Path]:
-    """Render all requested resolutions for one preset. Returns saved file paths."""
+    """Render all requested resolutions for one preset. Returns saved file paths.
+
+    ``list_url`` accepts either a public Letterboxd list URL or an MDBList URL
+    (or ``username/list-slug`` shorthand), and takes precedence over entity IDs.
+    """
     if not os.getenv("TMDB_API_KEY"):
         raise SystemExit("  ✗  TMDB_API_KEY is missing (add it to .env).")
-    if mdblist_url and not os.getenv("MDBLIST_API_KEY"):
-        raise SystemExit("  ✗  MDBLIST_API_KEY is missing (add it to .env).")
-    if not mdblist_url and (not tmdb_ids or not id_type):
+    if not list_url and (not tmdb_ids or not id_type):
         raise SystemExit("  ✗  Provide --url OR --id + --type")
 
     id_type_norm = normalize_id_type(id_type)
     titles: list[tuple[str, dict[str, Any]]]
-    mdblist_label: str | None = None
+    list_label: str | None = None
 
-    if mdblist_url:
-        mdblist_label, titles = fetch_mdblist_items(mdblist_url, preset.fetch_count, sort=sort)
-        out_dir = output_dir_for(
-            None, None, collections_dir, output, mdblist_label=mdblist_label
-        )
-        print(f"  Mode   : MDBList\n  URL    : {mdblist_url}\n  Output : {out_dir.resolve()}\n")
+    if list_url:
+        try:
+            list_source = url_list_source(list_url)
+        except ValueError as exc:
+            raise SystemExit(f"  ✗  {exc}") from exc
+        if list_source == "letterboxd":
+            list_label, titles = fetch_letterboxd_items(
+                list_url, preset.fetch_count, sort=sort
+            )
+            out_dir = output_dir_for(
+                None, None, collections_dir, output, letterboxd_label=list_label
+            )
+            print(
+                f"  Mode   : Letterboxd\n  URL    : {list_url}\n"
+                f"  Output : {out_dir.resolve()}\n"
+            )
+        else:
+            if not os.getenv("MDBLIST_API_KEY"):
+                raise SystemExit("  ✗  MDBLIST_API_KEY is missing (add it to .env).")
+            list_label, titles = fetch_mdblist_items(list_url, preset.fetch_count, sort=sort)
+            out_dir = output_dir_for(
+                None, None, collections_dir, output, mdblist_label=list_label
+            )
+            print(
+                f"  Mode   : MDBList\n  URL    : {list_url}\n"
+                f"  Output : {out_dir.resolve()}\n"
+            )
+        if not titles:
+            raise SystemExit("  No titles found.")
     else:
         labels = [fetch_label(tid, id_type_norm) for tid in (tmdb_ids or [])]
         label = "_".join(labels)

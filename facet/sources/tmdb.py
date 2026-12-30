@@ -286,6 +286,24 @@ def fetch_titles(
                     continue
                 rows.append((kind, item))
         combined = rows
+    elif id_type == "director":
+        # Curated director walls are built from films the person directed
+        # (not acting credits or TV), ranked by TMDb popularity.
+        if only_tv:
+            combined = []
+        else:
+            credits = _tmdb(
+                f"/person/{clean_id}/movie_credits",
+                {"language": "en-US"},
+                verbose=verbose,
+            )
+            combined = [
+                ("movie", {**item, "media_type": "movie"})
+                for item in (credits.get("crew") or [])
+                if isinstance(item, dict)
+                and item.get("id")
+                and str(item.get("job") or "").strip().lower() == "director"
+            ]
     elif id_type == "collection":
         if only_tv:
             combined = []
@@ -301,8 +319,8 @@ def fetch_titles(
         raise SystemExit(f"  Unknown --type '{id_type}'.")
 
     # Non-discover endpoints cannot pass without_keywords; fetch keywords for
-    # their candidates so curated/person/collection filtering matches discover.
-    if id_type in ("curated", "person", "collection"):
+    # their candidates so curated/person/collection/director filtering matches discover.
+    if id_type in ("curated", "person", "collection", "director"):
         combined = _attach_keywords(combined)
 
     # Filter + sort by popularity + dedupe, stopping at count valid titles.
@@ -376,7 +394,7 @@ def resolve_entity_name(raw_id: Any, id_type: str | None) -> str:
             return _tmdb(f"/keyword/{clean_id}", verbose=False).get("name", "") or ""
         if id_type == "collection":
             return _tmdb(f"/collection/{clean_id}", verbose=False).get("name", "") or ""
-        if id_type == "person":
+        if id_type in ("person", "director"):
             return _tmdb(f"/person/{clean_id}", verbose=False).get("name", "") or ""
     except (TypeError, ValueError, KeyError):
         return ""
@@ -418,7 +436,7 @@ def search_entities(id_type: str, query: str, limit: int = 8) -> list[dict[str, 
         ]
         return rows[:limit]
 
-    if id_type in ("company", "keyword", "collection", "person"):
+    if id_type in ("company", "keyword", "collection", "person", "director"):
         if not q:
             return []
         endpoint = {
@@ -426,14 +444,16 @@ def search_entities(id_type: str, query: str, limit: int = 8) -> list[dict[str, 
             "keyword": "/search/keyword",
             "collection": "/search/collection",
             "person": "/search/person",
+            "director": "/search/person",
         }[id_type]
         data = _tmdb(endpoint, {"query": q, "page": 1}, verbose=False)
-        rows: list[dict[str, str]] = []
-        for item in data.get("results", []):
+        ranked: list[tuple[tuple[int, int], dict[str, str]]] = []
+        for index, item in enumerate(data.get("results", [])):
             item_id = item.get("id")
             name = item.get("name") or item.get("title") or ""
             if item_id is None or not name:
                 continue
+            rank = (0, index)
             if id_type == "company":
                 country = item.get("origin_country") or ""
                 subtitle = "Studio / company" + (f" · {country}" if country else "")
@@ -448,11 +468,19 @@ def search_entities(id_type: str, query: str, limit: int = 8) -> list[dict[str, 
                     for k in (item.get("known_for") or [])[:2]
                     if isinstance(k, dict)
                 )
-                subtitle = dept + (f" · {known}" if known else "")
-            rows.append(_search_row(item_id, name, subtitle))
-            if len(rows) >= limit:
-                break
-        return rows
+                if id_type == "director":
+                    # Directing credits lead, but actor-directors whose TMDb
+                    # department is Acting (e.g. Clint Eastwood) stay selectable.
+                    is_directing = str(dept).strip().lower() == "directing"
+                    rank = (0 if is_directing else 1, index)
+                    prefix = "Director" if is_directing else dept
+                else:
+                    prefix = dept
+                subtitle = prefix + (f" · {known}" if known else "")
+            ranked.append((rank, _search_row(item_id, name, subtitle)))
+        if id_type == "director":
+            ranked.sort(key=lambda pair: pair[0])
+        return [row for _, row in ranked[:limit]]
 
     if id_type == "provider":
         providers: dict[int, dict[str, Any]] = {}

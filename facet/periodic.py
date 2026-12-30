@@ -28,8 +28,10 @@ DEFAULT_STATE_NAME = "periodic-state.json"
 DEFAULT_PRESETS: tuple[str, ...] = ("t1", "t1_flat", "t2", "t2_flat")
 VALID_RESOLUTIONS: tuple[str, ...] = ("1080p", "4k")
 
-#: Collections category folder -> Facet source type. ``mdblist`` is omitted
-#: because its folders are list labels, not reusable source IDs.
+#: Collections category folder -> Facet source type. ``mdblist`` and
+#: ``letterboxd`` are omitted because their folders are list labels, not reusable
+#: source IDs; ``directors`` is omitted because curated directors are rendered
+#: on demand with ``facet directors`` outside the periodic rotation.
 CATEGORY_TYPES: dict[str, str] = {
     "networks": "network",
     "providers": "provider",

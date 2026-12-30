@@ -48,11 +48,19 @@ def _build_parser() -> argparse.ArgumentParser:
         "--type",
         dest="id_type",
         default=None,
-        help="network | provider | company | genre | keyword | collection | person | curated",
+        help="network | provider | company | genre | keyword | collection | person | director | curated",
     )
     r.add_argument("--preset", default="t2", help="Preset name in presets/ or path to a JSON preset (default: t2)")
-    r.add_argument("--url", default=None, help="MDBList URL or 'username/list-slug'")
-    r.add_argument("--sort", default="score.desc", help="MDBList sort, e.g. imdbrating.desc or score.desc")
+    r.add_argument(
+        "--url",
+        default=None,
+        help="Letterboxd list URL, or MDBList URL / 'username/list-slug'",
+    )
+    r.add_argument(
+        "--sort",
+        default="score.desc",
+        help="MDBList sort, e.g. imdbrating.desc or score.desc (Letterboxd keeps list order)",
+    )
     r.add_argument("--output", default=None, help="Explicit output directory (overrides collections layout)")
     r.add_argument("--collections", default=None, help="Collections base directory (default: ./collections)")
     r.add_argument("--no-gradient", action="store_true", help="Disable gradient/glow overlay")
@@ -125,6 +133,53 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Print the selected batch without rendering or moving the cursor",
     )
     q.set_defaults(func=_cmd_periodic)
+
+    # ---- directors --------------------------------------------------------
+    d = sub.add_parser(
+        "directors",
+        help="Render curated directors from directors.json (outside periodic rotation)",
+    )
+    d.add_argument(
+        "--config",
+        default=None,
+        help="Director manifest (default: ./directors.json)",
+    )
+    d.add_argument(
+        "--name",
+        action="append",
+        default=None,
+        metavar="NAME",
+        help="Render only this director (repeatable; must be listed in the manifest)",
+    )
+    d.add_argument(
+        "--preset",
+        action="append",
+        default=None,
+        metavar="NAME",
+        help="Preset name to render (repeatable; default: all four; sparse directors auto-use the *_big variants)",
+    )
+    d.add_argument(
+        "--res",
+        choices=["both", "1080p", "4k"],
+        default="both",
+        help="Resolution(s) to render (default: both)",
+    )
+    d.add_argument(
+        "--collections",
+        default=None,
+        help="Collections base directory (default: ./collections)",
+    )
+    d.add_argument(
+        "--missing",
+        action="store_true",
+        help="Skip director/preset pairs whose backdrop files already exist",
+    )
+    d.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="List the directors that would be rendered without rendering",
+    )
+    d.set_defaults(func=_cmd_directors)
 
     # ---- presets ----------------------------------------------------------
     p = sub.add_parser("presets", help="List available presets or print one as JSON")
@@ -246,6 +301,54 @@ def _cmd_periodic(args: argparse.Namespace) -> int:
         if lane.all_failed:
             print("  Every render in this batch failed; the cursor was not moved.")
     return 1 if result.all_failed else 0
+
+
+def _cmd_directors(args: argparse.Namespace) -> int:
+    from .directors import DEFAULT_DIRECTOR_PRESETS, load_directors, render_directors
+
+    try:
+        names = load_directors(args.config)
+    except (FileNotFoundError, ValueError) as exc:
+        raise SystemExit(f"  ? {exc}") from exc
+
+    if args.name:
+        wanted = {str(name).strip().casefold() for name in args.name if str(name).strip()}
+        known = {name.casefold() for name in names}
+        unknown = sorted(name for name in wanted if name not in known)
+        if unknown:
+            raise SystemExit(
+                f"  ? Director(s) not in the manifest: {', '.join(unknown)}"
+            )
+        names = [name for name in names if name.casefold() in wanted]
+
+    presets = list(dict.fromkeys(args.preset or DEFAULT_DIRECTOR_PRESETS))
+    try:
+        for preset_name in presets:
+            load_preset(preset_name)
+    except (FileNotFoundError, ValueError) as exc:
+        raise SystemExit(f"  ? {exc}") from exc
+
+    if args.dry_run:
+        print(f"  Curated directors ({len(names)}): {', '.join(names)}")
+        print(f"  Presets: {', '.join(presets)}  Resolutions: {args.res}")
+        return 0
+
+    if not os.getenv("TMDB_API_KEY"):
+        raise SystemExit("  ? TMDB_API_KEY is missing. Add it to .env.")
+
+    collections = Path(args.collections) if args.collections else default_collections_dir()
+    result = render_directors(
+        names,
+        collections_dir=collections,
+        presets=presets,
+        resolution=args.res,
+        only_missing=args.missing,
+    )
+    print(
+        f"\n  Rendered {len(result.saved)} file(s) into {collections} - "
+        f"{len(result.failures)} failed, {len(result.skipped)} skipped."
+    )
+    return 1 if result.failures and not result.saved else 0
 
 
 def _cmd_studio(args: argparse.Namespace) -> int:

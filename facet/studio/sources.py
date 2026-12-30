@@ -18,6 +18,7 @@ from ..catalog import humanize_slug
 from ..pipeline import slugify
 from ..scoring import score_title
 from ..sources.images import resolve_image
+from ..sources.letterboxd import fetch_letterboxd_items, parse_letterboxd_url
 from ..sources.mdblist import fetch_mdblist_items, parse_mdblist_url
 from ..sources.tmdb import (
     CURATED_OPTIONS,
@@ -73,6 +74,15 @@ SOURCE_TYPES: list[dict[str, Any]] = [
         "hint": "Actors, directors and crew — their films and series together.",
     },
     {
+        "id": "director",
+        "label": "Director",
+        "input": "id",
+        "searchable": True,
+        "supports_media": False,
+        "placeholder": "525",
+        "hint": "Films directed by one person, ranked by TMDb popularity. Search by name or enter the TMDb person ID.",
+    },
+    {
         "id": "collection",
         "label": "Movie collection",
         "input": "id",
@@ -117,6 +127,15 @@ SOURCE_TYPES: list[dict[str, Any]] = [
         "placeholder": "https://mdblist.com/lists/username/list-slug",
         "hint": "Import a public MDBList. Needs MDBLIST_API_KEY in .env.",
     },
+    {
+        "id": "letterboxd",
+        "label": "Letterboxd URL",
+        "input": "url",
+        "searchable": False,
+        "supports_media": False,
+        "placeholder": "https://letterboxd.com/username/list/list-slug/",
+        "hint": "Import a public Letterboxd list in list order. No API key needed — titles are matched to TMDb.",
+    },
 ]
 
 SOURCE_TYPE_MAP: dict[str, dict[str, Any]] = {row["id"]: row for row in SOURCE_TYPES}
@@ -126,6 +145,7 @@ SAMPLE_SOURCES: list[dict[str, Any]] = [
     {"type": "network", "ids": ["213"], "name": "Netflix", "note": "Network · 213"},
     {"type": "company", "ids": ["41077"], "name": "A24", "note": "Studio · 41077"},
     {"type": "person", "ids": ["287"], "name": "Brad Pitt", "note": "Person · 287"},
+    {"type": "director", "ids": ["525"], "name": "Christopher Nolan", "note": "Director · 525"},
     {"type": "keyword", "ids": ["9715"], "name": "Superhero", "note": "Keyword · 9715"},
     {"type": "collection", "ids": ["1241"], "name": "Harry Potter", "note": "Collection · 1241"},
     {"type": "provider", "ids": ["9"], "name": "Prime Video", "note": "Provider · 9"},
@@ -143,7 +163,7 @@ class SourceSpec:
     score_mode: str = "sqrt_age"
 
     def target_ids(self) -> list[str]:
-        if self.type in ("network", "provider", "company", "genre", "keyword", "person"):
+        if self.type in ("network", "provider", "company", "genre", "keyword", "person", "director"):
             if self.media == "movies":
                 return [f"{item}-movies" for item in self.ids]
             if self.media == "tv":
@@ -157,7 +177,7 @@ class SourceSpec:
             "media": self.media,
             "url": self.url,
             "fetch_count": self.fetch_count,
-            "score_mode": "" if self.type == "mdblist" else self.score_mode,
+            "score_mode": "" if self.type in ("mdblist", "letterboxd") else self.score_mode,
         }
 
     def key(self) -> str:
@@ -181,12 +201,17 @@ def build_source_spec(req: SourceRequest) -> SourceSpec:
 
     raw_ids = [str(item).strip() for item in req.ids if str(item).strip()]
 
-    if id_type == "mdblist":
+    if id_type in ("mdblist", "letterboxd"):
         url = (req.url or (raw_ids[0] if raw_ids else "")).strip()
         if not url:
+            if id_type == "letterboxd":
+                raise ValueError("Paste a Letterboxd list URL")
             raise ValueError("Paste an MDBList URL or username/list-slug")
         try:
-            parse_mdblist_url(url)
+            if id_type == "letterboxd":
+                parse_letterboxd_url(url)
+            else:
+                parse_mdblist_url(url)
         except ValueError as exc:
             raise ValueError(str(exc)) from exc
         return SourceSpec(
@@ -323,8 +348,8 @@ def _source_names(spec: SourceSpec) -> str:
 
 
 def _make_slug(spec: SourceSpec, name: str, label: str | None = None) -> str:
-    if spec.type == "mdblist":
-        base = f"mdblist-{label or name}"
+    if spec.type in ("mdblist", "letterboxd"):
+        base = f"{spec.type}-{label or name}"
     elif spec.type == "curated":
         base = f"curated-{spec.ids[0]}"
     else:
@@ -344,19 +369,31 @@ def prepare_source(spec: SourceSpec, progress: ProgressCallback | None = None) -
 
     source_label: str | None = None
     name = ""
-    if spec.type == "mdblist":
+    if spec.type in ("mdblist", "letterboxd"):
         if not os.getenv("TMDB_API_KEY"):
             raise SourceError("TMDB_API_KEY is missing. Add it to .env and restart Facet Studio.")
-        if not os.getenv("MDBLIST_API_KEY"):
-            raise SourceError("MDBLIST_API_KEY is missing. Add it to .env and restart Facet Studio.")
-        report("Reading MDBList", 0.06)
-        try:
-            source_label, titles = fetch_mdblist_items(spec.url or "", spec.fetch_count, sort="score.desc")
-        except SystemExit as exc:
-            raise SourceError(str(exc).replace("  ✗", "").strip() or "Could not load that MDBList.") from exc
-        except Exception as exc:
-            raise SourceError(f"Could not load that MDBList: {exc}") from exc
-        name = humanize_slug(source_label) if source_label else "MDBList"
+        if spec.type == "mdblist":
+            if not os.getenv("MDBLIST_API_KEY"):
+                raise SourceError("MDBLIST_API_KEY is missing. Add it to .env and restart Facet Studio.")
+            report("Reading MDBList", 0.06)
+            try:
+                source_label, titles = fetch_mdblist_items(spec.url or "", spec.fetch_count, sort="score.desc")
+            except SystemExit as exc:
+                raise SourceError(str(exc).replace("  ✗", "").strip() or "Could not load that MDBList.") from exc
+            except Exception as exc:
+                raise SourceError(f"Could not load that MDBList: {exc}") from exc
+            name = humanize_slug(source_label) if source_label else "MDBList"
+        else:
+            report("Reading Letterboxd list", 0.06)
+            try:
+                source_label, titles = fetch_letterboxd_items(spec.url or "", spec.fetch_count)
+            except SystemExit as exc:
+                raise SourceError(
+                    str(exc).replace("  ✗", "").strip() or "Could not load that Letterboxd list."
+                ) from exc
+            except Exception as exc:
+                raise SourceError(f"Could not load that Letterboxd list: {exc}") from exc
+            name = humanize_slug(source_label) if source_label else "Letterboxd"
     else:
         if not os.getenv("TMDB_API_KEY"):
             raise SourceError("TMDB_API_KEY is missing. Add it to .env and restart Facet Studio.")

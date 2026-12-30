@@ -3,17 +3,18 @@
   "studio": "PRSM Studio",
   "schema_version": 1,
   "base_url": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections",
-  "generated_at": "2026-12-30T04:13:31Z",
+  "generated_at": "2026-12-30T16:51:10Z",
   "counts": {
-    "items": 119,
+    "items": 139,
     "by_category": {
       "networks": 34,
       "providers": 23,
       "companies": 36,
       "genres": 22,
+      "directors": 20,
       "curated": 4
     },
-    "backdrops": 952,
+    "backdrops": 1112,
     "logos": 294,
     "cards": 870
   },
@@ -5614,6 +5615,606 @@
           "t2_flat": {
             "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/genres/99-documentary/backdrops/t2_flat_4k.jpg?v=ec658c5d",
             "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/genres/99-documentary/backdrops/t2_flat_1080p.jpg?v=23d10b89"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "1032-martin-scorsese",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 1032,
+      "slug": "martin-scorsese",
+      "name": "Martin Scorsese",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1032-martin-scorsese/backdrops/t1_4k.jpg?v=5d78d44a",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1032-martin-scorsese/backdrops/t1_1080p.jpg?v=9815582a"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1032-martin-scorsese/backdrops/t1_flat_4k.jpg?v=2ef1e115",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1032-martin-scorsese/backdrops/t1_flat_1080p.jpg?v=f0392eb7"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1032-martin-scorsese/backdrops/t2_4k.jpg?v=c44f0759",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1032-martin-scorsese/backdrops/t2_1080p.jpg?v=18a0485b"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1032-martin-scorsese/backdrops/t2_flat_4k.jpg?v=9405b7a1",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1032-martin-scorsese/backdrops/t2_flat_1080p.jpg?v=3c0d50a7"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "108-peter-jackson",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 108,
+      "slug": "peter-jackson",
+      "name": "Peter Jackson",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/108-peter-jackson/backdrops/t1_4k.jpg?v=9081f429",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/108-peter-jackson/backdrops/t1_1080p.jpg?v=019b8c5e"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/108-peter-jackson/backdrops/t1_flat_4k.jpg?v=37eb8c83",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/108-peter-jackson/backdrops/t1_flat_1080p.jpg?v=f3e7abf4"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/108-peter-jackson/backdrops/t2_4k.jpg?v=486a1ab1",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/108-peter-jackson/backdrops/t2_1080p.jpg?v=f5c2f2d5"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/108-peter-jackson/backdrops/t2_flat_4k.jpg?v=32bf452a",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/108-peter-jackson/backdrops/t2_flat_1080p.jpg?v=867f09e6"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "10828-guillermo-del-toro",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 10828,
+      "slug": "guillermo-del-toro",
+      "name": "Guillermo Del Toro",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/10828-guillermo-del-toro/backdrops/t1_4k.jpg?v=79c7532f",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/10828-guillermo-del-toro/backdrops/t1_1080p.jpg?v=32bd96be"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/10828-guillermo-del-toro/backdrops/t1_flat_4k.jpg?v=44a27e94",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/10828-guillermo-del-toro/backdrops/t1_flat_1080p.jpg?v=20480ce9"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/10828-guillermo-del-toro/backdrops/t2_4k.jpg?v=021335a8",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/10828-guillermo-del-toro/backdrops/t2_1080p.jpg?v=d591e25a"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/10828-guillermo-del-toro/backdrops/t2_flat_4k.jpg?v=b65b1005",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/10828-guillermo-del-toro/backdrops/t2_flat_1080p.jpg?v=5416eec0"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "1150-brian-de-palma",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 1150,
+      "slug": "brian-de-palma",
+      "name": "Brian De Palma",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1150-brian-de-palma/backdrops/t1_4k.jpg?v=18039873",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1150-brian-de-palma/backdrops/t1_1080p.jpg?v=6850c608"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1150-brian-de-palma/backdrops/t1_flat_4k.jpg?v=a3cb679b",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1150-brian-de-palma/backdrops/t1_flat_1080p.jpg?v=e5a1f7df"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1150-brian-de-palma/backdrops/t2_4k.jpg?v=bfb25f05",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1150-brian-de-palma/backdrops/t2_1080p.jpg?v=277bd692"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1150-brian-de-palma/backdrops/t2_flat_4k.jpg?v=b16a8a0d",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1150-brian-de-palma/backdrops/t2_flat_1080p.jpg?v=9f01abf4"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "11770-john-carpenter",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 11770,
+      "slug": "john-carpenter",
+      "name": "John Carpenter",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/11770-john-carpenter/backdrops/t1_4k.jpg?v=bbf5dad6",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/11770-john-carpenter/backdrops/t1_1080p.jpg?v=dbb5a6d7"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/11770-john-carpenter/backdrops/t1_flat_4k.jpg?v=c1487efc",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/11770-john-carpenter/backdrops/t1_flat_1080p.jpg?v=c906059e"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/11770-john-carpenter/backdrops/t2_4k.jpg?v=e11eb82c",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/11770-john-carpenter/backdrops/t2_1080p.jpg?v=16831257"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/11770-john-carpenter/backdrops/t2_flat_4k.jpg?v=c8384f7d",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/11770-john-carpenter/backdrops/t2_flat_1080p.jpg?v=06bb3102"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "137427-denis-villeneuve",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 137427,
+      "slug": "denis-villeneuve",
+      "name": "Denis Villeneuve",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/137427-denis-villeneuve/backdrops/t1_4k.jpg?v=852afcda",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/137427-denis-villeneuve/backdrops/t1_1080p.jpg?v=a6c2a765"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/137427-denis-villeneuve/backdrops/t1_flat_4k.jpg?v=7e8075ba",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/137427-denis-villeneuve/backdrops/t1_flat_1080p.jpg?v=c375393a"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/137427-denis-villeneuve/backdrops/t2_4k.jpg?v=ec1612f5",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/137427-denis-villeneuve/backdrops/t2_1080p.jpg?v=55778867"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/137427-denis-villeneuve/backdrops/t2_flat_4k.jpg?v=cf94b004",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/137427-denis-villeneuve/backdrops/t2_flat_1080p.jpg?v=e4343b82"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "138-quentin-tarantino",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 138,
+      "slug": "quentin-tarantino",
+      "name": "Quentin Tarantino",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/138-quentin-tarantino/backdrops/t1_4k.jpg?v=6a676365",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/138-quentin-tarantino/backdrops/t1_1080p.jpg?v=1e9b8507"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/138-quentin-tarantino/backdrops/t1_flat_4k.jpg?v=4b150e53",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/138-quentin-tarantino/backdrops/t1_flat_1080p.jpg?v=1f77db59"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/138-quentin-tarantino/backdrops/t2_4k.jpg?v=d2ec67f7",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/138-quentin-tarantino/backdrops/t2_1080p.jpg?v=516ad54e"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/138-quentin-tarantino/backdrops/t2_flat_4k.jpg?v=6413051d",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/138-quentin-tarantino/backdrops/t2_flat_1080p.jpg?v=bca0aa2c"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "1776-francis-ford-coppola",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 1776,
+      "slug": "francis-ford-coppola",
+      "name": "Francis Ford Coppola",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1776-francis-ford-coppola/backdrops/t1_4k.jpg?v=01d417a8",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1776-francis-ford-coppola/backdrops/t1_1080p.jpg?v=5d2fc8ff"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1776-francis-ford-coppola/backdrops/t1_flat_4k.jpg?v=1673330d",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1776-francis-ford-coppola/backdrops/t1_flat_1080p.jpg?v=a6cf6f14"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1776-francis-ford-coppola/backdrops/t2_4k.jpg?v=e68d44d0",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1776-francis-ford-coppola/backdrops/t2_1080p.jpg?v=16d3bb21"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1776-francis-ford-coppola/backdrops/t2_flat_4k.jpg?v=f58a4077",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/1776-francis-ford-coppola/backdrops/t2_flat_1080p.jpg?v=f884cf72"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "240-stanley-kubrick",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 240,
+      "slug": "stanley-kubrick",
+      "name": "Stanley Kubrick",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/240-stanley-kubrick/backdrops/t1_4k.jpg?v=8aa035f9",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/240-stanley-kubrick/backdrops/t1_1080p.jpg?v=d4403cc0"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/240-stanley-kubrick/backdrops/t1_flat_4k.jpg?v=b3432daf",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/240-stanley-kubrick/backdrops/t1_flat_1080p.jpg?v=dc7e906f"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/240-stanley-kubrick/backdrops/t2_4k.jpg?v=2ac0922a",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/240-stanley-kubrick/backdrops/t2_1080p.jpg?v=2aeeb32b"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/240-stanley-kubrick/backdrops/t2_flat_4k.jpg?v=291fae75",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/240-stanley-kubrick/backdrops/t2_flat_1080p.jpg?v=b10352c2"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "2636-alfred-hitchcock",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 2636,
+      "slug": "alfred-hitchcock",
+      "name": "Alfred Hitchcock",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2636-alfred-hitchcock/backdrops/t1_4k.jpg?v=05837b34",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2636-alfred-hitchcock/backdrops/t1_1080p.jpg?v=c5451c69"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2636-alfred-hitchcock/backdrops/t1_flat_4k.jpg?v=4359268b",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2636-alfred-hitchcock/backdrops/t1_flat_1080p.jpg?v=3be7b87a"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2636-alfred-hitchcock/backdrops/t2_4k.jpg?v=7c7205a2",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2636-alfred-hitchcock/backdrops/t2_1080p.jpg?v=c922fdd8"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2636-alfred-hitchcock/backdrops/t2_flat_4k.jpg?v=bd2b68e2",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2636-alfred-hitchcock/backdrops/t2_flat_1080p.jpg?v=376c1bac"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "2710-james-cameron",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 2710,
+      "slug": "james-cameron",
+      "name": "James Cameron",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2710-james-cameron/backdrops/t1_4k.jpg?v=e64b2530",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2710-james-cameron/backdrops/t1_1080p.jpg?v=c1e80002"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2710-james-cameron/backdrops/t1_flat_4k.jpg?v=98402532",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2710-james-cameron/backdrops/t1_flat_1080p.jpg?v=ff97c997"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2710-james-cameron/backdrops/t2_4k.jpg?v=3ec1a256",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2710-james-cameron/backdrops/t2_1080p.jpg?v=90911634"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2710-james-cameron/backdrops/t2_flat_4k.jpg?v=4687241a",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/2710-james-cameron/backdrops/t2_flat_1080p.jpg?v=bef8df23"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "45400-greta-gerwig",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 45400,
+      "slug": "greta-gerwig",
+      "name": "Greta Gerwig",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/45400-greta-gerwig/backdrops/t1_4k.jpg?v=085fee17",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/45400-greta-gerwig/backdrops/t1_1080p.jpg?v=d02e183a"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/45400-greta-gerwig/backdrops/t1_flat_4k.jpg?v=6cfead1a",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/45400-greta-gerwig/backdrops/t1_flat_1080p.jpg?v=14b9e5f1"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/45400-greta-gerwig/backdrops/t2_4k.jpg?v=d8250913",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/45400-greta-gerwig/backdrops/t2_1080p.jpg?v=50bad38f"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/45400-greta-gerwig/backdrops/t2_flat_4k.jpg?v=16e2faaf",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/45400-greta-gerwig/backdrops/t2_flat_1080p.jpg?v=d1c00d5a"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "4762-paul-thomas-anderson",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 4762,
+      "slug": "paul-thomas-anderson",
+      "name": "Paul Thomas Anderson",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/4762-paul-thomas-anderson/backdrops/t1_4k.jpg?v=c560d916",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/4762-paul-thomas-anderson/backdrops/t1_1080p.jpg?v=d35233b0"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/4762-paul-thomas-anderson/backdrops/t1_flat_4k.jpg?v=af707900",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/4762-paul-thomas-anderson/backdrops/t1_flat_1080p.jpg?v=9c25dad2"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/4762-paul-thomas-anderson/backdrops/t2_4k.jpg?v=98ce2cd3",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/4762-paul-thomas-anderson/backdrops/t2_1080p.jpg?v=c4fe1bc8"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/4762-paul-thomas-anderson/backdrops/t2_flat_4k.jpg?v=109a96b9",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/4762-paul-thomas-anderson/backdrops/t2_flat_1080p.jpg?v=1bf799de"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "488-steven-spielberg",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 488,
+      "slug": "steven-spielberg",
+      "name": "Steven Spielberg",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/488-steven-spielberg/backdrops/t1_4k.jpg?v=0c275323",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/488-steven-spielberg/backdrops/t1_1080p.jpg?v=3f7a61dd"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/488-steven-spielberg/backdrops/t1_flat_4k.jpg?v=719ca831",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/488-steven-spielberg/backdrops/t1_flat_1080p.jpg?v=816c734e"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/488-steven-spielberg/backdrops/t2_4k.jpg?v=c93cbdbc",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/488-steven-spielberg/backdrops/t2_1080p.jpg?v=8c7cfa85"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/488-steven-spielberg/backdrops/t2_flat_4k.jpg?v=d0733a68",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/488-steven-spielberg/backdrops/t2_flat_1080p.jpg?v=61a7c600"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "525-christopher-nolan",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 525,
+      "slug": "christopher-nolan",
+      "name": "Christopher Nolan",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/525-christopher-nolan/backdrops/t1_4k.jpg?v=8b1fbc24",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/525-christopher-nolan/backdrops/t1_1080p.jpg?v=885556e7"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/525-christopher-nolan/backdrops/t1_flat_4k.jpg?v=e3181d15",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/525-christopher-nolan/backdrops/t1_flat_1080p.jpg?v=6f1a2361"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/525-christopher-nolan/backdrops/t2_4k.jpg?v=82d86d68",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/525-christopher-nolan/backdrops/t2_1080p.jpg?v=9619d647"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/525-christopher-nolan/backdrops/t2_flat_4k.jpg?v=968165ee",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/525-christopher-nolan/backdrops/t2_flat_1080p.jpg?v=0a172baa"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "5281-spike-lee",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 5281,
+      "slug": "spike-lee",
+      "name": "Spike Lee",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5281-spike-lee/backdrops/t1_4k.jpg?v=f68769d4",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5281-spike-lee/backdrops/t1_1080p.jpg?v=ba409bc3"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5281-spike-lee/backdrops/t1_flat_4k.jpg?v=68e9c80d",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5281-spike-lee/backdrops/t1_flat_1080p.jpg?v=0ead2c3a"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5281-spike-lee/backdrops/t2_4k.jpg?v=3d6c1418",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5281-spike-lee/backdrops/t2_1080p.jpg?v=394303fb"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5281-spike-lee/backdrops/t2_flat_4k.jpg?v=1f071b30",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5281-spike-lee/backdrops/t2_flat_1080p.jpg?v=02daff5d"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "5602-david-lynch",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 5602,
+      "slug": "david-lynch",
+      "name": "David Lynch",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5602-david-lynch/backdrops/t1_4k.jpg?v=51851d1f",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5602-david-lynch/backdrops/t1_1080p.jpg?v=c84849c7"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5602-david-lynch/backdrops/t1_flat_4k.jpg?v=9e1a8a95",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5602-david-lynch/backdrops/t1_flat_1080p.jpg?v=c0f23f9f"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5602-david-lynch/backdrops/t2_4k.jpg?v=da7bb4c5",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5602-david-lynch/backdrops/t2_1080p.jpg?v=c56ab3b2"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5602-david-lynch/backdrops/t2_flat_4k.jpg?v=f7a6cec7",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5602-david-lynch/backdrops/t2_flat_1080p.jpg?v=798f98f3"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "5655-wes-anderson",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 5655,
+      "slug": "wes-anderson",
+      "name": "Wes Anderson",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5655-wes-anderson/backdrops/t1_4k.jpg?v=49365ccd",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5655-wes-anderson/backdrops/t1_1080p.jpg?v=9131491f"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5655-wes-anderson/backdrops/t1_flat_4k.jpg?v=1dcdb10e",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5655-wes-anderson/backdrops/t1_flat_1080p.jpg?v=d7e9a177"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5655-wes-anderson/backdrops/t2_4k.jpg?v=adf81b22",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5655-wes-anderson/backdrops/t2_1080p.jpg?v=2e8e3241"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5655-wes-anderson/backdrops/t2_flat_4k.jpg?v=95843b09",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/5655-wes-anderson/backdrops/t2_flat_1080p.jpg?v=067f371f"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "578-ridley-scott",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 578,
+      "slug": "ridley-scott",
+      "name": "Ridley Scott",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/578-ridley-scott/backdrops/t1_4k.jpg?v=47f33644",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/578-ridley-scott/backdrops/t1_1080p.jpg?v=5036141a"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/578-ridley-scott/backdrops/t1_flat_4k.jpg?v=691c832a",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/578-ridley-scott/backdrops/t1_flat_1080p.jpg?v=b1c6c2b6"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/578-ridley-scott/backdrops/t2_4k.jpg?v=470c5a6d",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/578-ridley-scott/backdrops/t2_1080p.jpg?v=801c5834"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/578-ridley-scott/backdrops/t2_flat_4k.jpg?v=85c1040f",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/578-ridley-scott/backdrops/t2_flat_1080p.jpg?v=bde7277f"
+          }
+        },
+        "logos": {},
+        "cards": {}
+      }
+    },
+    {
+      "id": "7467-david-fincher",
+      "category": "directors",
+      "type": "director",
+      "tmdb_id": 7467,
+      "slug": "david-fincher",
+      "name": "David Fincher",
+      "assets": {
+        "backdrops": {
+          "t1": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/7467-david-fincher/backdrops/t1_4k.jpg?v=c919944b",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/7467-david-fincher/backdrops/t1_1080p.jpg?v=786829f6"
+          },
+          "t1_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/7467-david-fincher/backdrops/t1_flat_4k.jpg?v=3ec40fea",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/7467-david-fincher/backdrops/t1_flat_1080p.jpg?v=e451d4c4"
+          },
+          "t2": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/7467-david-fincher/backdrops/t2_4k.jpg?v=290fda52",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/7467-david-fincher/backdrops/t2_1080p.jpg?v=6c60fa72"
+          },
+          "t2_flat": {
+            "4k": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/7467-david-fincher/backdrops/t2_flat_4k.jpg?v=b474f451",
+            "1080p": "https://cdn.jsdelivr.net/gh/prsmstudio/facet@media/collections/directors/7467-david-fincher/backdrops/t2_flat_1080p.jpg?v=4ec507f3"
           }
         },
         "logos": {},

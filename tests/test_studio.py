@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw
 
 from facet.cli import _build_parser
 from facet.config import Preset, load_preset
+from facet.sources.letterboxd import fetch_letterboxd_items, parse_item_name, parse_letterboxd_url
 from facet.sources.mdblist import fetch_mdblist_items
 from facet.sources.tmdb import fetch_titles, resolve_entity_name, search_entities
 from facet.studio.models import SourceRequest
@@ -131,6 +132,224 @@ class TmdbSourceTests(unittest.TestCase):
         self.assertIn("/person/287/combined_credits", endpoints)
         self.assertIn("/tv/10/keywords", endpoints)
         self.assertNotIn("/movie/101/keywords", endpoints)
+
+    def test_director_uses_movie_credits_and_enforces_keywords(self) -> None:
+        calls: list[str] = []
+        crew = [
+            {**_item(1, 10), "job": "Producer"},
+            {**_item(2, 40), "job": "Director"},
+            {**_item(3, 80), "job": "director"},
+            {**_item(2, 40), "job": "Director"},
+            {**_item(4, 100), "job": "Director", "adult": True},
+            {**_item(5, 90, backdrop_path=None, poster_path=None), "job": "Director"},
+            {**_item(6, 60), "job": "Director"},
+            {**_item(7, 50), "job": "Writer"},
+        ]
+
+        def fake_tmdb(endpoint: str, params: dict[str, object] | None = None, *, verbose: bool = True) -> dict[str, object]:
+            calls.append(endpoint)
+            if endpoint == "/person/525/movie_credits":
+                return {"crew": crew}
+            if endpoint == "/movie/6/keywords":
+                return {"keywords": [{"id": 207767, "name": "erotic thriller"}]}
+            if endpoint.endswith("/keywords"):
+                return {"keywords": []}
+            raise AssertionError(f"Unexpected endpoint {endpoint}")
+
+        with mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
+            rows = fetch_titles("525", "director", 8, verbose=False)
+            self.assertEqual(
+                [(kind, item["id"]) for kind, item in rows],
+                [("movie", 3), ("movie", 2)],
+            )
+            self.assertEqual(rows[0][1]["media_type"], "movie")
+            self.assertNotIn("/movie/4/keywords", calls)
+            self.assertNotIn("/movie/1/keywords", calls)
+            self.assertNotIn("/movie/7/keywords", calls)
+            before = len(calls)
+            self.assertEqual(fetch_titles("525-tv", "director", 8, verbose=False), [])
+            self.assertEqual(len(calls), before)
+
+    def test_letterboxd_parsing_and_list_resolution(self) -> None:
+        self.assertEqual(
+            parse_letterboxd_url("https://letterboxd.com/Alice/list/My-List/?page=2"),
+            ("Alice", "My-List"),
+        )
+        self.assertEqual(parse_letterboxd_url("alice/list/my-list"), ("alice", "my-list"))
+        with self.assertRaises(ValueError):
+            parse_letterboxd_url("https://example.com/alice/list/my-list/")
+        self.assertEqual(parse_item_name("Arrival (2016)"), ("Arrival", "2016"))
+        self.assertEqual(parse_item_name("A &amp; B (2001)"), ("A & B", "2001"))
+        self.assertEqual(parse_item_name("No Year"), ("No Year", ""))
+
+        pages = {
+            "https://letterboxd.com/alice/list/my-list/": (
+                '<li class="posteritem numbered-list-item"><div data-item-name="Arrival (2016)" '
+                'data-item-slug="arrival" data-item-link="/film/arrival/"></div></li>'
+                '<li class="posteritem" data-item-name="The Godfather (1972)" data-item-slug="the-godfather"></li>'
+                '<li class="posteritem"><div data-item-name="Blocked Film (2000)" data-item-slug="blocked-film"></div></li>'
+                '<li class="posteritem"><div data-item-name="No Art (1999)" data-item-slug="no-art"></div></li>'
+            ),
+            "https://letterboxd.com/alice/list/my-list/page/2/": (
+                '<li class="posteritem"><div data-item-name="Second Page Film (2020)" '
+                'data-item-slug="second-page-film"></div></li>'
+                '<li class="posteritem"><div data-item-name="Mystery Title" data-item-slug="mystery-title"></div></li>'
+            ),
+            "https://letterboxd.com/alice/list/my-list/page/3/": "<ul></ul>",
+            "https://letterboxd.com/film/the-godfather/": (
+                '<body data-tmdb-type="movie" data-tmdb-id="238">'
+            ),
+            "https://letterboxd.com/film/mystery-title/": (
+                '<body data-tmdb-type="movie" data-tmdb-id="777">'
+            ),
+        }
+        requested: list[str] = []
+
+        class FakeResponse:
+            def __init__(self, status_code: int, text: str) -> None:
+                self.status_code = status_code
+                self.text = text
+
+        def fake_get(url: str, headers: dict[str, str] | None = None, timeout: int = 0) -> FakeResponse:
+            if "/list/" in url:
+                requested.append(url)
+            if url in pages:
+                return FakeResponse(200, pages[url])
+            return FakeResponse(404, "")
+
+        tmdb_calls: list[tuple[str, dict[str, object]]] = []
+
+        def fake_tmdb(endpoint: str, params: dict[str, object] | None = None, *, verbose: bool = True) -> dict[str, object]:
+            if verbose:
+                raise AssertionError("Letterboxd resolution should stay quiet")
+            params = dict(params or {})
+            tmdb_calls.append((endpoint, params))
+            if endpoint == "/search/movie":
+                query = params.get("query")
+                if query == "Arrival":
+                    return {"results": [{**_item(329865, 80), "title": query, "release_date": "2016-11-10"}]}
+                if query == "The Godfather":
+                    return {"results": []}
+                if query == "Blocked Film":
+                    return {"results": [{**_item(900, 50), "title": query, "release_date": "2000-01-01"}]}
+                if query == "No Art":
+                    return {
+                        "results": [
+                            {
+                                **_item(901, 20, backdrop_path=None, poster_path=None),
+                                "title": query,
+                                "release_date": "1999-01-01",
+                            }
+                        ]
+                    }
+                if query == "Second Page Film":
+                    return {"results": [{**_item(902, 70), "title": query, "release_date": "2020-05-01"}]}
+                return {"results": []}
+            if endpoint == "/movie/238":
+                return {**_item(238, 99), "release_date": "1972-03-14"}
+            if endpoint == "/movie/777":
+                return {**_item(777, 60), "release_date": "2015-01-01"}
+            if endpoint == "/movie/900/keywords":
+                return {"keywords": [{"id": 207767, "name": "erotic thriller"}]}
+            if endpoint.endswith("/keywords"):
+                return {"keywords": []}
+            raise AssertionError(f"Unexpected endpoint {endpoint}")
+
+        with mock.patch("facet.sources.letterboxd.requests.get", side_effect=fake_get), mock.patch(
+            "facet.sources.letterboxd._tmdb", side_effect=fake_tmdb
+        ), mock.patch("facet.sources.tmdb._tmdb", side_effect=fake_tmdb):
+            label, rows = fetch_letterboxd_items(
+                "https://letterboxd.com/alice/list/my-list/", count=4, sort="ignored.desc"
+            )
+
+        self.assertEqual(label, "my_list")
+        self.assertEqual(
+            [(kind, item["id"]) for kind, item in rows],
+            [("movie", 329865), ("movie", 238), ("movie", 902), ("movie", 777)],
+        )
+        # Every result carries a media_type for the renderer, including fallbacks.
+        self.assertTrue(all(item["media_type"] == "movie" for _, item in rows))
+        self.assertEqual(
+            requested,
+            [
+                "https://letterboxd.com/alice/list/my-list/",
+                "https://letterboxd.com/alice/list/my-list/page/2/",
+                "https://letterboxd.com/alice/list/my-list/page/3/",
+            ],
+        )
+        # The fallback film pages are fetched during resolution in parallel; sort is ignored.
+        self.assertFalse(any("sort" in params for _, params in tmdb_calls))
+        self.assertIn(("/movie/238", {"language": "en-US"}), tmdb_calls)
+        # Keyword-blocked titles are resolved first, then dropped by their TMDb keywords.
+        self.assertIn("/movie/900/keywords", [endpoint for endpoint, _ in tmdb_calls])
+        self.assertNotIn(900, [item["id"] for _, item in rows])
+        # Year-less entries never hit movie search; they resolve through the film page.
+        search_queries = [params.get("query") for endpoint, params in tmdb_calls if endpoint == "/search/movie"]
+        self.assertNotIn("Mystery Title", search_queries)
+
+    def test_letterboxd_errors_are_clear_and_retry_403(self) -> None:
+        class FakeResponse:
+            def __init__(self, status_code: int, text: str = "") -> None:
+                self.status_code = status_code
+                self.text = text
+
+        with mock.patch("facet.sources.letterboxd.requests.get", return_value=FakeResponse(404)):
+            with self.assertRaisesRegex(SystemExit, "not found.*404"):
+                fetch_letterboxd_items("https://letterboxd.com/alice/list/missing/", count=4)
+
+        response = FakeResponse(403)
+        with mock.patch(
+            "facet.sources.letterboxd.requests.get", return_value=response
+        ) as get, mock.patch("facet.sources.letterboxd.time.sleep"):
+            with self.assertRaisesRegex(SystemExit, "403"):
+                fetch_letterboxd_items("https://letterboxd.com/alice/list/private/", count=4)
+        self.assertEqual(get.call_count, 2)
+
+        with mock.patch(
+            "facet.sources.letterboxd.requests.get",
+            return_value=FakeResponse(200, "<title>Just a moment...</title>"),
+        ), mock.patch("facet.sources.letterboxd.time.sleep"):
+            with self.assertRaisesRegex(SystemExit, "browser challenge"):
+                fetch_letterboxd_items("https://letterboxd.com/alice/list/busy/", count=4)
+
+    def test_letterboxd_keeps_first_page_when_later_page_fails(self) -> None:
+        class FakeResponse:
+            def __init__(self, status_code: int, text: str = "") -> None:
+                self.status_code = status_code
+                self.text = text
+
+        first = (
+            '<li class="posteritem"><div data-item-name="Arrival (2016)" '
+            'data-item-slug="arrival"></div></li>'
+        )
+
+        def fake_get(url: str, headers: dict[str, str] | None = None, timeout: int = 0) -> FakeResponse:
+            if url.endswith("/my-list/"):
+                return FakeResponse(200, first)
+            return FakeResponse(403, "")
+
+        def fake_tmdb(endpoint: str, params: dict[str, object] | None = None, *, verbose: bool = True) -> dict[str, object]:
+            if endpoint == "/search/movie":
+                return {
+                    "results": [
+                        {**_item(329865, 80), "title": "Arrival", "release_date": "2016-11-10"}
+                    ]
+                }
+            if endpoint.endswith("/keywords"):
+                return {"keywords": []}
+            raise AssertionError(endpoint)
+
+        with mock.patch("facet.sources.letterboxd.requests.get", side_effect=fake_get), mock.patch(
+            "facet.sources.letterboxd.time.sleep"
+        ), mock.patch("facet.sources.letterboxd._tmdb", side_effect=fake_tmdb), mock.patch(
+            "facet.sources.tmdb._tmdb", side_effect=fake_tmdb
+        ):
+            # limit = count * 2 = 6, so the importer also requests page 2.
+            label, rows = fetch_letterboxd_items(
+                "https://letterboxd.com/alice/list/my-list/", count=3
+            )
+        self.assertEqual(label, "my_list")
+        self.assertEqual([item["id"] for _, item in rows], [329865])
 
     def test_collection_is_films_only_and_sorted(self) -> None:
         collection_calls: list[tuple[str, dict[str, object]]] = []
@@ -437,6 +656,29 @@ class SourceSpecTests(unittest.TestCase):
         self.assertEqual(mdblist.target_ids(), [])
         self.assertEqual(mdblist.canonical()["score_mode"], "")
 
+        letterboxd = build_source_spec(
+            SourceRequest(
+                type="letterboxd",
+                url="https://letterboxd.com/alice/list/the-awesome-sci-fi-list/",
+                media="tv",
+                fetch_count=10,
+                score_mode="recency_bonus",
+            )
+        )
+        self.assertEqual(letterboxd.url, "https://letterboxd.com/alice/list/the-awesome-sci-fi-list/")
+        self.assertEqual(letterboxd.media, "all")
+        self.assertEqual(letterboxd.score_mode, "sqrt_age")
+        self.assertEqual(letterboxd.target_ids(), [])
+        self.assertEqual(letterboxd.canonical()["score_mode"], "")
+
+        director = build_source_spec(
+            SourceRequest(type="director", ids=["525"], media="tv", score_mode="recency_bonus")
+        )
+        self.assertEqual(director.ids, ("525",))
+        self.assertEqual(director.media, "all")
+        self.assertEqual(director.target_ids(), ["525"])
+        self.assertEqual(director.canonical()["score_mode"], "recency_bonus")
+
     def test_collection_media_rules(self) -> None:
         tv = SourceRequest(type="collection", ids=["1241"], media="tv")
         with self.assertRaisesRegex(ValueError, "only contain films"):
@@ -457,6 +699,10 @@ class SourceSpecTests(unittest.TestCase):
             SourceRequest(type="curated", ids=["bogus"]),
             SourceRequest(type="curated", ids=["popular", "trending"]),
             SourceRequest(type="mdblist", url="https://example.com/not-a-list"),
+            SourceRequest(type="letterboxd", url="https://example.com/alice/list/my-list/"),
+            SourceRequest(type="letterboxd", url=""),
+            SourceRequest(type="director", ids=["abc"]),
+            SourceRequest(type="director", ids=[]),
         ]
         for req in bad_cases:
             with self.subTest(req=req):
@@ -470,8 +716,12 @@ class SourceSpecTests(unittest.TestCase):
     def test_search_sources_skips_unsearchable_types(self) -> None:
         self.assertEqual(search_sources("network", "Netflix"), [])
         self.assertEqual(search_sources("mdblist", "anything"), [])
+        self.assertEqual(search_sources("letterboxd", "anything"), [])
         self.assertEqual(search_sources("nope", "x"), [])
         self.assertEqual(search_sources("curated", "top")[0]["id"], "top_rated")
+        with mock.patch("facet.studio.sources.search_entities", return_value=[{"id": "525"}]) as search:
+            self.assertEqual(search_sources("director", "nolan", limit=4), [{"id": "525"}])
+        search.assert_called_once_with("director", "nolan", limit=4)
         with mock.patch("facet.studio.sources.search_entities", return_value=[{"id": "28"}]):
             self.assertEqual(search_sources("genre", "act", limit=3), [{"id": "28"}])
         with mock.patch("facet.studio.sources.search_entities", side_effect=AssertionError("not called")):
@@ -489,6 +739,18 @@ class SourceSpecTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(SourceError, r"^List 'missing' not found\.$"):
                 prepare_source(spec)
+
+    def test_prepare_letterboxd_needs_only_tmdb_and_strips_error_prefix(self) -> None:
+        spec = build_source_spec(
+            SourceRequest(type="letterboxd", url="https://letterboxd.com/alice/list/missing/")
+        )
+        with mock.patch.dict(os.environ, {"TMDB_API_KEY": "key"}, clear=True), mock.patch(
+            "facet.studio.sources.fetch_letterboxd_items",
+            side_effect=SystemExit("  ✗  List not found on Letterboxd (404)."),
+        ) as fetch:
+            with self.assertRaisesRegex(SourceError, r"^List not found on Letterboxd \(404\)\.$"):
+                prepare_source(spec)
+        fetch.assert_called_once_with("https://letterboxd.com/alice/list/missing/", 60)
 
 
 class RecipeTests(unittest.TestCase):
@@ -568,6 +830,15 @@ class RecipeTests(unittest.TestCase):
         self.assertEqual(studio.recipes_dir, "looks")
         render = parser.parse_args(["render", "--id", "9715", "--type", "keyword"])
         self.assertEqual(render.id_type, "keyword")
+        director = parser.parse_args(["render", "--id", "525", "--type", "director"])
+        self.assertEqual(director.id_type, "director")
+        letterboxd = parser.parse_args(
+            ["render", "--url", "https://letterboxd.com/alice/list/my-list/", "--type", "letterboxd"]
+        )
+        self.assertEqual(letterboxd.url, "https://letterboxd.com/alice/list/my-list/")
+        curated = parser.parse_args(["directors", "--name", "Wes Anderson", "--dry-run"])
+        self.assertEqual(curated.func.__name__, "_cmd_directors")
+        self.assertEqual(curated.name, ["Wes Anderson"])
 
 
 def _make_prepared(
@@ -673,10 +944,14 @@ class StudioApiTests(unittest.TestCase):
             meta = meta_res.json()
             self.assertEqual(meta["keys"], {"tmdb": True, "fanart": True, "mdblist": True})
             self.assertEqual({row["id"] for row in meta["source_types"]}, {
-                "network", "provider", "company", "person", "collection", "keyword", "genre", "curated", "mdblist"
+                "network", "provider", "company", "person", "director", "collection", "keyword", "genre", "curated", "mdblist", "letterboxd"
             })
             self.assertEqual([look["id"] for look in meta["looks"]], ["t1", "t1_flat", "t2", "t2_flat"])
-            self.assertEqual(len(meta["samples"]), 7)
+            self.assertEqual(len(meta["samples"]), 8)
+            self.assertIn(
+                {"type": "director", "ids": ["525"], "name": "Christopher Nolan", "note": "Director · 525"},
+                meta["samples"],
+            )
             self.assertEqual([row["id"] for row in meta["curated_options"]], ["popular", "trending", "top_rated", "upcoming-movies"])
             self.assertEqual(meta["preview"], {"width": 480, "height": 270})
             self.assertEqual(meta["output_dir"], str(self.output.resolve()))
@@ -703,6 +978,9 @@ class StudioApiTests(unittest.TestCase):
             missing = self.client.get("/api/search", params={"type": "keyword", "q": "hero"})
             self.assertEqual(missing.status_code, 400)
             self.assertIn("TMDB_API_KEY", missing.json()["detail"])
+            letterboxd = self.client.get("/api/search", params={"type": "letterboxd", "q": "hero"})
+            self.assertEqual(letterboxd.status_code, 200)
+            self.assertEqual(letterboxd.json(), {"results": []})
 
         with mock.patch.dict(os.environ, {"TMDB_API_KEY": "key"}, clear=False), mock.patch(
             "facet.studio.app.search_sources", return_value=[{"id": "9715", "name": "superhero", "subtitle": "Keyword"}]
@@ -769,6 +1047,8 @@ class StudioApiTests(unittest.TestCase):
             {"type": "collection", "ids": ["1241"], "media": "tv"},
             {"type": "curated", "ids": ["nope"]},
             {"type": "mdblist", "url": "https://example.com/not-mdblist"},
+            {"type": "letterboxd", "url": "https://letterboxd.com/alice/not-a-list/"},
+            {"type": "director", "ids": ["abc"]},
             {"type": "movie", "ids": ["1"]},
             {"type": "company", "ids": ["1"], "fetch_count": 2},
             {"type": "company", "ids": ["1"], "bogus": True},

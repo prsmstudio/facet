@@ -377,6 +377,8 @@ class PeriodicQueueTests(unittest.TestCase):
             "curated/upcoming/backdrops/t2_4k.jpg",
             "curated/upcoming-movies/backdrops/t2_4k.jpg",
             "mdblist/my-list/backdrops/t2_4k.jpg",
+            "letterboxd/the-awesome-sci-fi-list/backdrops/t2_4k.jpg",
+            "directors/525-christopher-nolan/backdrops/t2_4k.jpg",
             "studios/lucas-film/backdrops/t2_4k.jpg",
         ]:
             _touch(root, relative)

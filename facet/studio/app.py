@@ -1,7 +1,8 @@
 """Local Facet Studio server (FastAPI + uvicorn).
 
 The browser only talks to this local process; TMDb / Fanart / MDBList keys are
-read from the environment here and never sent to the client.
+read from the environment here and never sent to the client. Letterboxd list
+imports need only TMDb because they read public list pages.
 """
 
 from __future__ import annotations
@@ -334,7 +335,7 @@ def create_app(settings: StudioSettings | None = None) -> FastAPI:
             return {"results": search_sources(id_type, q, limit)}
         if id_type not in {row["id"] for row in SOURCE_TYPES}:
             raise HTTPException(status_code=400, detail="Unknown source type")
-        if id_type != "mdblist" and not os.getenv("TMDB_API_KEY"):
+        if id_type not in ("mdblist", "letterboxd") and not os.getenv("TMDB_API_KEY"):
             raise HTTPException(status_code=400, detail="TMDB_API_KEY is missing from .env")
         return {"results": search_sources(id_type, q, limit)}
 

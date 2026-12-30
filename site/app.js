@@ -22,9 +22,11 @@
     genres: { label: "Genres", color: "#8ad67a" },
     curated: { label: "Curated", color: "#b69cff" },
     people: { label: "People", color: "#ff7bc1" },
+    directors: { label: "Directors", color: "#ffb454" },
     mdblist: { label: "MDBList", color: "#64d8c4" },
+    letterboxd: { label: "Letterboxd", color: "#00c853" },
   };
-  const FALLBACK_COLORS = ["#58b6ff", "#ff8a5c", "#e8c468", "#8ad67a", "#b69cff", "#64d8c4", "#ff7bc1"];
+  const FALLBACK_COLORS = ["#58b6ff", "#ff8a5c", "#e8c468", "#8ad67a", "#b69cff", "#64d8c4", "#ff7bc1", "#ffb454", "#00c853"];
   const HERO_INTERVAL = 9000;
 
   const state = {
@@ -785,7 +787,11 @@
     const metaBits = [categoryLabel(item.category)];
     const tmdb = tmdbMeta(item);
     if (tmdb) metaBits.push(tmdb);
-    if (!tmdb) metaBits.push("Curated collection");
+    if (!tmdb) {
+      if (item.category === "curated") metaBits.push("Curated collection");
+      else if (item.category === "mdblist") metaBits.push("MDBList collection");
+      else if (item.category === "letterboxd") metaBits.push("Letterboxd list");
+    }
     metaBits.forEach((text, i) => {
       if (i > 0) {
         const sep = document.createElement("span");

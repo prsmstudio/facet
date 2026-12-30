@@ -208,19 +208,21 @@
               <div>
                 <h3>Any TMDb doorway</h3>
                 <p>
-                  Networks, streaming providers, studios, people, genres, keywords and
-                  collections — plus curated charts and public MDBList URLs. Filter to film,
-                  TV or both, then set pool size and ranking.
+                  Networks, streaming providers, studios, people, directors, genres, keywords
+                  and collections — plus curated charts and public Letterboxd or MDBList URLs.
+                  Filter to film, TV or both, then set pool size and ranking.
                 </p>
                 <ul class="source-pills" aria-label="Supported sources">
                   <li>Networks</li>
                   <li>Providers</li>
                   <li>Studios</li>
                   <li>People</li>
+                  <li>Directors</li>
                   <li>Genres</li>
                   <li>Keywords</li>
                   <li>Collections</li>
                   <li>Curated</li>
+                  <li>Letterboxd</li>
                   <li>MDBList</li>
                 </ul>
               </div>
@@ -328,8 +330,8 @@
             <h2 id="start-title">From clone <em>to frame.</em></h2>
             <p class="section-lede">
               Studio ships in the same <code>pip install -e .</code> as the CLI. You need
-              Python 3.10+ and a TMDb API key; Fanart.tv and MDBList keys are optional and
-              unlock richer artwork and list imports.
+              Python 3.10+ and a TMDb API key; Fanart.tv artwork and MDBList / Letterboxd
+              list imports are optional (Letterboxd lists need only the TMDb key).
             </p>
           </div>
         </header>
@@ -363,7 +365,7 @@
               <span class="step-num">01</span>
               <div>
                 <h3>Pick a source</h3>
-                <p>Choose a TMDb entity, a curated chart or an MDBList URL, then set how many titles to pool.</p>
+                <p>Choose a TMDb entity, a director, a curated chart or a Letterboxd / MDBList URL, then set how many titles to pool.</p>
               </div>
             </li>
             <li>

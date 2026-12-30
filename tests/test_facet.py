@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -15,7 +16,7 @@ from facet.catalog import build_catalog, write_catalog
 from facet.config import Preset, load_preset
 from facet.filtering import is_blocked
 from facet.layout import _CyclingPool, _UniqueThenCyclePool, build_layout
-from facet.pipeline import compose_image, output_dir_for, slugify
+from facet.pipeline import compose_image, output_dir_for, render_preset, slugify, url_list_source
 from facet.render import (
     WARP_MAX_INSET,
     apply_dof,
@@ -46,6 +47,29 @@ class PresetTests(unittest.TestCase):
             self.assertEqual(preset.name, name)
             self.assertEqual(preset.output_stem, name)
             self.assertEqual(preset.image_ext, "jpg")
+
+    def test_sparse_director_big_presets_share_canonical_output_stems(self) -> None:
+        expected = {
+            "t1_big": ("t1", "t1", 760, 200),
+            "t1_big_flat": ("t1", "t1_flat", 760, 200),
+            "t2_big": ("t2", "t2", 700, 460),
+            "t2_big_flat": ("t2", "t2_flat", 700, 460),
+        }
+        for name, (layout, stem, landscape_w, portrait_w) in expected.items():
+            preset = load_preset(name)
+            self.assertEqual(preset.name, name)
+            self.assertEqual(preset.layout, layout)
+            self.assertEqual(preset.output_stem, stem)
+            self.assertEqual(preset.landscape_w, landscape_w)
+            self.assertEqual(preset.portrait_w, portrait_w)
+            self.assertEqual(preset.priority_cutoff, 0.6)
+            base = load_preset(stem)
+            self.assertEqual(preset.tilt_deg, base.tilt_deg)
+            self.assertEqual(preset.offset_x, base.offset_x)
+            self.assertEqual(preset.offset_y, base.offset_y)
+            self.assertEqual(preset.pov_x, base.pov_x)
+            self.assertEqual(preset.pov_y, base.pov_y)
+            self.assertEqual(preset.warp_strength, base.warp_strength)
 
     def test_flat_presets_keep_legacy_tilt_and_pan_without_perspective(self) -> None:
         offsets = {"t1_flat": (170, -80), "t2_flat": (335, 100)}
@@ -578,6 +602,38 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(catalog["counts"]["by_category"], {"collections": 1, "keywords": 1, "people": 1})
             self.assertEqual(catalog["counts"]["backdrops"], 3)
 
+    def test_build_catalog_indexes_directors_and_letterboxd(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {
+                "directors/525-christopher-nolan/backdrops/t1_4k.jpg": b"n",
+                "directors/525-christopher-nolan/backdrops/t2_flat_1080p.jpg": b"n2",
+                "letterboxd/the-awesome-sci-fi-list/backdrops/t1_1080p.jpg": b"l",
+            }
+            for rel, payload in files.items():
+                path = root / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(payload)
+            catalog = build_catalog(root, "https://cdn.example.com/collections")
+            by_key = {f"{i['category']}/{i['id']}": i for i in catalog["items"]}
+
+            director = by_key["directors/525-christopher-nolan"]
+            self.assertEqual(director["type"], "director")
+            self.assertEqual(director["tmdb_id"], 525)
+            self.assertEqual(director["slug"], "christopher-nolan")
+            self.assertEqual(director["name"], "Christopher Nolan")
+            self.assertEqual(list(director["assets"]["backdrops"]), ["t1", "t2_flat"])
+
+            letterboxd = by_key["letterboxd/the-awesome-sci-fi-list"]
+            self.assertEqual(letterboxd["type"], "letterboxd")
+            self.assertIsNone(letterboxd["tmdb_id"])
+            self.assertEqual(letterboxd["slug"], "the-awesome-sci-fi-list")
+            self.assertEqual(letterboxd["name"], "The Awesome Sci Fi List")
+            self.assertEqual(catalog["counts"]["by_category"], {"directors": 1, "letterboxd": 1})
+            # Category order follows the gallery categories: directors before letterboxd.
+            categories = [item["category"] for item in catalog["items"]]
+            self.assertEqual(categories, ["directors", "letterboxd"])
+
     def test_tracked_only_requires_git_worktree(self) -> None:
         if not shutil.which("git"):
             self.skipTest("git is not installed")
@@ -627,6 +683,10 @@ class PipelineHelperTests(unittest.TestCase):
             output_dir_for(None, None, base, mdblist_label="My Cool List!"),
             base / "mdblist" / "my-cool-list" / "backdrops",
         )
+        self.assertEqual(
+            output_dir_for(None, None, base, letterboxd_label="The Awesome Sci-Fi List"),
+            base / "letterboxd" / "the-awesome-sci-fi-list" / "backdrops",
+        )
         self.assertEqual(output_dir_for(["213"], "network", base, output_override="custom/out"), Path("custom/out"))
 
     def test_output_dir_resolves_entity_name(self) -> None:
@@ -647,6 +707,7 @@ class PipelineHelperTests(unittest.TestCase):
             ("9715", "keyword", "Superhero", "keywords", "9715-superhero"),
             ("1241", "collection", "Harry Potter Collection", "collections", "1241-harry-potter-collection"),
             ("287", "person", "Brad Pitt", "people", "287-brad-pitt"),
+            ("525", "director", "Christopher Nolan", "directors", "525-christopher-nolan"),
         ]
         for raw_id, id_type, name, folder, leaf in cases:
             with mock.patch("facet.pipeline.resolve_entity_name", return_value=name):
@@ -654,6 +715,60 @@ class PipelineHelperTests(unittest.TestCase):
                     output_dir_for([raw_id], id_type, base),
                     base / folder / leaf / "backdrops",
                 )
+
+    def test_url_list_source_detects_letterboxd_and_mdblist(self) -> None:
+        self.assertEqual(url_list_source("https://letterboxd.com/me/list/favourites/"), "letterboxd")
+        self.assertEqual(url_list_source("me/list/favourites"), "letterboxd")
+        self.assertEqual(url_list_source("https://mdblist.com/lists/me/favourites"), "mdblist")
+        self.assertEqual(url_list_source("me/favourites"), "mdblist")
+        with self.assertRaises(ValueError):
+            url_list_source("https://example.com/not-a-list")
+
+    def test_render_preset_dispatches_letterboxd_without_mdblist_key(self) -> None:
+        preset = load_preset("t1")
+        preset.fetch_count = 4
+        captured: dict[str, object] = {}
+
+        def fake_fetch(url: str, count: int, sort: str | None = None):
+            captured.update(url=url, count=count, sort=sort)
+            return "my_list", [("movie", {"id": 329865, "title": "Arrival"})]
+
+        def fake_save(image, path, **kwargs):
+            target = Path(path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"img")
+            return target
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
+            os.environ, {"TMDB_API_KEY": "test-key"}, clear=True
+        ), mock.patch(
+            "facet.pipeline.fetch_letterboxd_items", side_effect=fake_fetch
+        ), mock.patch(
+            "facet.pipeline.resolve_image", return_value=_solid_image((20, 40, 60, 255), (320, 180))
+        ), mock.patch(
+            "facet.pipeline.compose_image", return_value=_solid_image((20, 40, 60, 255), (1920, 1080))
+        ), mock.patch(
+            "facet.pipeline.save_image", side_effect=fake_save
+        ), mock.patch("facet.pipeline.fetch_mdblist_items", side_effect=AssertionError("MDBList not used")):
+            saved = render_preset(
+                None,
+                None,
+                "https://letterboxd.com/me/list/my-list/",
+                preset,
+                collections_dir=tmp,
+                resolution="1080p",
+            )
+
+        self.assertEqual(captured, {"url": "https://letterboxd.com/me/list/my-list/", "count": 4, "sort": "score.desc"})
+        self.assertEqual(len(saved), 1)
+        self.assertEqual(
+            Path(saved[0]),
+            Path(tmp) / "letterboxd" / "my-list" / "backdrops" / "t1_1080p.jpg",
+        )
+
+        with mock.patch.dict(os.environ, {"TMDB_API_KEY": "test-key"}, clear=True):
+            with self.assertRaisesRegex(SystemExit, "Could not parse MDBList URL"):
+                render_preset(None, None, "https://example.com/nope", preset, collections_dir="unused")
 
 
 if __name__ == "__main__":

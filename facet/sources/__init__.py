@@ -1,1 +1,1 @@
-"""Data source integrations (TMDb, MDBList, Fanart.tv, image cache)."""
+"""Data source integrations (TMDb, MDBList, Letterboxd, Fanart.tv, image cache)."""
